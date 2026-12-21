@@ -38,13 +38,8 @@ debug:
 	@echo $(DEPFILES)
 	@echo ""
 
-# NOTE: The ... | $BUILD_DIR is for order only prereq so the build dir must exists first
-# TBH, I honestly have no idea if this is good practice cuz of the weird structure with
-# all the different builds ¯\_(ツ)_/¯
-
-$(MAIN_BINS): $(OBJECTS) | $(BUILD_DIR) $(BIN_DIR)
-	$(MAKE) $(patsubst $(BIN_DIR)/%, $(BUILD_DIR)/%.o, $@)
-	$(CC) $(CFLAGS) -o $@ $(patsubst $(BIN_DIR)/%, $(BUILD_DIR)/%.o, $@) $^ $(LIBS)
+$(BIN_DIR)/%: $(BUILD_DIR)/%.o $(OBJECTS) | $(BIN_DIR)
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c | $(BUILD_DIR) $(BIN_DIR)
 	$(CC) $(CFLAGS) -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@
