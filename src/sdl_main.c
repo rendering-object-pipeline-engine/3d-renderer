@@ -1,3 +1,5 @@
+#include "geometry.h"
+#include "transform.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
@@ -18,6 +20,9 @@ int main(int argc, char *argv[]) {
   SDL_Renderer *renderer = SDL_CreateRenderer(window, NULL);
   SDL_SetRenderVSync(renderer, 1);
 
+  // camera_t camera = DEFAULT_CAMERA;
+  // vector_t testvect = {320, 240, 0};
+
   bool running = true;
   while (running) {
     SDL_Event event;
@@ -30,6 +35,9 @@ int main(int argc, char *argv[]) {
     }
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 100);
     SDL_RenderClear(renderer);
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 100);
+    // vector_t vec = project_vector(testvect, camera);
+    SDL_RenderPoint(renderer, 320, 240);
     SDL_RenderPresent(renderer);
   }
   SDL_DestroyRenderer(renderer);
