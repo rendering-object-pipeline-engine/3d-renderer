@@ -106,8 +106,8 @@ typedef struct {
   vector_t position;
   double focal_length;
   double h_fov;
-  unsigned int screen_width;
-  unsigned int screen_height;
+  unsigned short screen_width;
+  unsigned short screen_height;
 } camera_t;
 
 typedef enum {
