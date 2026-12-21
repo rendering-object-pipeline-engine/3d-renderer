@@ -11,24 +11,30 @@
 #include "geometry.h"
 
 #define DEBUG (1)
-#define PRINT_SEP_ROW(wid) {assert(wid >= 2); \
-                                  char _s[wid + 3]; \
-                                  memset(_s + 3, ' ', wid); \
-                                  _s[0] = '+'; \
-                                  _s[1] = '-'; \
-                                  _s[2] = '-'; \
-                                  _s[wid + 1] = '+'; \
-                                  _s[wid + 2] = '\0'; \
-                                  _s[wid] = '-'; \
-                                  _s[wid - 1] = '-'; \
-                                  printf("%s\n", _s);}
-#define PRINT_BLANK_ROW(wid) {assert(wid >= 2); \
-                                  char _s[wid + 3]; \
-                                  memset(_s + 1, ' ', wid + 1); \
-                                  _s[0] = '|'; \
-                                  _s[wid + 1] = '|'; \
-                                  _s[wid + 2] = '\0'; \
-                                  printf("%s\n", _s);}
+#define PRINT_SEP_ROW(wid)                                                     \
+  {                                                                            \
+    assert(wid >= 2);                                                          \
+    char _s[wid + 3];                                                          \
+    memset(_s + 3, ' ', wid);                                                  \
+    _s[0] = '+';                                                               \
+    _s[1] = '-';                                                               \
+    _s[2] = '-';                                                               \
+    _s[wid + 1] = '+';                                                         \
+    _s[wid + 2] = '\0';                                                        \
+    _s[wid] = '-';                                                             \
+    _s[wid - 1] = '-';                                                         \
+    printf("%s\n", _s);                                                        \
+  }
+#define PRINT_BLANK_ROW(wid)                                                   \
+  {                                                                            \
+    assert(wid >= 2);                                                          \
+    char _s[wid + 3];                                                          \
+    memset(_s + 1, ' ', wid + 1);                                              \
+    _s[0] = '|';                                                               \
+    _s[wid + 1] = '|';                                                         \
+    _s[wid + 2] = '\0';                                                        \
+    printf("%s\n", _s);                                                        \
+  }
 #define MATRIX_PRINT_NUM_WIDTH (6)
 #define DECIMAL_ACCURACY (2)
 #define MAX_FSTRING_LEN (32)
@@ -46,9 +52,9 @@ matrix_t *create_matrix(unsigned int rows, unsigned int cols) {
   assert(cols > 0);
   assert(rows > 0);
 
-  void *allocated = calloc(1, sizeof(matrix_t)
-                              + (cols * rows) * sizeof(double)
-                              + rows * sizeof(void *));
+  void *allocated =
+      calloc(1, sizeof(matrix_t) + (cols * rows) * sizeof(double) +
+                    rows * sizeof(void *));
   assert(allocated);
 
   /* This is just to satisfy the linter, I use a CHECK_ERROR macro
@@ -64,15 +70,13 @@ matrix_t *create_matrix(unsigned int rows, unsigned int cols) {
     /* We technically don't use double pointers since we know how long each row
      * is, however i like using A[i][j], so we do this instead */
 
-    res->data[i] = (double *)(allocated
-                              + sizeof(matrix_t)
-                              + rows * sizeof(void *)
-                              + i * cols * sizeof(double));
+    res->data[i] =
+        (double *)(allocated + sizeof(matrix_t) + rows * sizeof(void *) +
+                   i * cols * sizeof(double));
   }
 
   res->cols = cols;
   res->rows = rows;
-
 
   return res;
 } /* create_matrix() */
@@ -102,8 +106,8 @@ void print_matrix(const matrix_t *matrix) {
 
   PRINT_SEP_ROW(matrix->cols * (MATRIX_PRINT_NUM_WIDTH + 1 + 1));
   char fstring[MAX_FSTRING_LEN] = "";
-  snprintf(fstring, MAX_FSTRING_LEN - 1, "%%%d.%dlf",
-           MATRIX_PRINT_NUM_WIDTH, DECIMAL_ACCURACY);
+  snprintf(fstring, MAX_FSTRING_LEN - 1, "%%%d.%dlf", MATRIX_PRINT_NUM_WIDTH,
+           DECIMAL_ACCURACY);
   for (size_t i = 0; i < matrix->rows; i++) {
     printf("|");
     for (size_t j = 0; j < matrix->cols; j++) {
@@ -205,7 +209,7 @@ matrix_t *multiply_matrix(const matrix_t *mat_1, const matrix_t *mat_2) {
  * returns the resulting matrix ON THE HEAP
  */
 
-matrix_t *point_to_matrix(point_t point) {
+matrix_t *point_to_matrix(vector_t point) {
   matrix_t *res = create_matrix(DIMENSIONS, 1);
 
   res->data[0][X] = point.x;
@@ -229,13 +233,13 @@ matrix_t *point_to_matrix(point_t point) {
  * n should always be one, but that is not checked by this function
  */
 
-point_t matrix_to_point(const matrix_t *matrix) {
+vector_t matrix_to_point(const matrix_t *matrix) {
   assert(matrix->cols == 1);
   assert(matrix->rows == DIMENSIONS);
-  return (point_t){
-    .x = matrix->data[0][X],
-    .y = matrix->data[0][Y],
-    .z = matrix->data[0][Z],
+  return (vector_t){
+      .x = matrix->data[0][X],
+      .y = matrix->data[0][Y],
+      .z = matrix->data[0][Z],
   };
 } /* matrix_to_point() */
 
@@ -261,7 +265,7 @@ triangle_t transform_by_matrix(triangle_t triangle, const matrix_t *matrix) {
     matrix_t *pim = point_to_matrix(triangle.points[i]);
     matrix_t *pfm = multiply_matrix(matrix, pim);
 
-    point_t point_final = matrix_to_point(pfm);
+    vector_t point_final = matrix_to_point(pfm);
     res.points[i] = point_final;
     free_matrix(&pim);
     free_matrix(&pfm);
@@ -279,7 +283,7 @@ triangle_t transform_by_matrix(triangle_t triangle, const matrix_t *matrix) {
  * ||p1||||p2||sin(angle between)
  */
 
-double dot_product(point_t p_1, point_t p_2) {
+double dot_product(vector_t p_1, vector_t p_2) {
   return p_1.x * p_2.x + p_1.y * p_2.y + p_1.z * p_2.z;
 } /* dot_product() */
 
@@ -293,11 +297,11 @@ double dot_product(point_t p_1, point_t p_2) {
  * This lets us use it to find what side of a line a point is on
  */
 
-point_t cross_product(point_t p_1, point_t p_2) {
-  return (point_t){
-    .x = p_1.y * p_2.z - p_1.z * p_2.y,
-    .y = -(p_1.x * p_2.z - p_1.z * p_2.x),
-    .z = p_1.x * p_2.y - p_1.y * p_2.x,
+vector_t cross_product(vector_t p_1, vector_t p_2) {
+  return (vector_t){
+      .x = p_1.y * p_2.z - p_1.z * p_2.y,
+      .y = -(p_1.x * p_2.z - p_1.z * p_2.x),
+      .z = p_1.x * p_2.y - p_1.y * p_2.x,
   };
 } /* cross_product() */
 
@@ -308,8 +312,8 @@ point_t cross_product(point_t p_1, point_t p_2) {
  * (* represents dot product)
  */
 
-double tangent_between_points(point_t p_1, point_t p_2) {
-  point_t cross_p = cross_product(p_1, p_2);
+double tangent_between_points(vector_t p_1, vector_t p_2) {
+  vector_t cross_p = cross_product(p_1, p_2);
   return magnitude(cross_p) / dot_product(p_1, p_2);
 } /* tangent_between_points() */
 
@@ -319,11 +323,11 @@ double tangent_between_points(point_t p_1, point_t p_2) {
  * for (a,b,c) + (x,y,z) = (a+x,b+y,c+z)
  */
 
-point_t add_point(point_t p_1, point_t p_2) {
-  return (point_t){
-    .x = p_1.x + p_2.x,
-    .y = p_1.y + p_2.y,
-    .z = p_1.z + p_2.z,
+vector_t add_point(vector_t p_1, vector_t p_2) {
+  return (vector_t){
+      .x = p_1.x + p_2.x,
+      .y = p_1.y + p_2.y,
+      .z = p_1.z + p_2.z,
   };
 } /* add_point() */
 
@@ -333,7 +337,7 @@ point_t add_point(point_t p_1, point_t p_2) {
  * This is also literally just adding p_2 * -1
  */
 
-point_t subtract_point(point_t p_1, point_t p_2) {
+vector_t subtract_point(vector_t p_1, vector_t p_2) {
   return add_point(p_1, multiply_point_by_scalar(p_2, 0 - 1));
 } /* subtract_point() */
 
@@ -343,7 +347,7 @@ point_t subtract_point(point_t p_1, point_t p_2) {
  * ||p1 - p2||
  */
 
-double distance(point_t p_1, point_t p_2) {
+double distance(vector_t p_1, vector_t p_2) {
   return magnitude(subtract_point(p_1, p_2));
 } /* distance() */
 
@@ -353,11 +357,11 @@ double distance(point_t p_1, point_t p_2) {
  * returns the result
  */
 
-point_t multiply_point_by_scalar(point_t point, int scalar) {
-  return (point_t){
-    .x = point.x * scalar,
-    .y = point.y * scalar,
-    .z = point.z * scalar,
+vector_t multiply_point_by_scalar(vector_t point, int scalar) {
+  return (vector_t){
+      .x = point.x * scalar,
+      .y = point.y * scalar,
+      .z = point.z * scalar,
   };
 } /* multiply_point_by_scalar() */
 
@@ -367,7 +371,7 @@ point_t multiply_point_by_scalar(point_t point, int scalar) {
  * this is sqrt(x^2 + y^2 + z^2)
  */
 
-double magnitude(point_t point) {
+double magnitude(vector_t point) {
   return sqrt(point.x * point.x + point.y * point.y + point.z * point.z);
 } /* magnitude() */
 
@@ -378,9 +382,7 @@ double magnitude(point_t point) {
  * (* represents dot product)
  */
 
-point_t projection(point_t vec, point_t onto) {
-  return multiply_point_by_scalar(onto,
-                                  dot_product(vec, onto)
-                                  / dot_product(onto, onto));
+vector_t projection(vector_t vec, vector_t onto) {
+  return multiply_point_by_scalar(onto, dot_product(vec, onto) /
+                                            dot_product(onto, onto));
 } /* projection() */
-
