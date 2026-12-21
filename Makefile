@@ -9,7 +9,7 @@ BIN_DIR := bin
 # Got some of this from here
 # https://oneuptime.com/blog/post/2026-07-28-gnu-make-c-cpp-header-dependencies/view
 
-MAINS = $(SRC_DIR)/main.c $(SRC_DIR)/matrix_main.c
+MAINS = $(SRC_DIR)/main.c $(SRC_DIR)/matrix_main.c $(SRC_DIR)/sdl_main.c
 MAIN_BINS = $(patsubst $(SRC_DIR)/%.c, $(BIN_DIR)/%, $(MAINS))
 SOURCES := $(filter-out $(MAINS), $(wildcard $(SRC_DIR)/*.c))
 OBJECTS := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(SOURCES))
