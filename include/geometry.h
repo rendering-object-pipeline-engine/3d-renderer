@@ -10,7 +10,7 @@
 #define MIN(a, b) (a < b ? a : b)
 #define DEG_TO_RAD(d) (d * (PI / 180))
 #define RAD_TO_DEG(r) (r * (180 / PI))
-#define PRINT_POINT(p)                                                         \
+#define PRINT_VECTOR(p)                                                        \
   {                                                                            \
     printf("(%5.2lf, %5.2lf, %5.2lf)\n", (p).x, (p).y, (p).z);                 \
   }
@@ -25,9 +25,9 @@
 #define PRINT_TRIANGLE(t)                                                      \
   {                                                                            \
     printf("Triangle\n");                                                      \
-    PRINT_POINT((t).points[0])                                                 \
-    PRINT_POINT((t).points[1])                                                 \
-    PRINT_POINT((t).points[2])                                                 \
+    PRINT_VECTOR((t).vectors[0])                                               \
+    PRINT_VECTOR((t).vectors[1])                                               \
+    PRINT_VECTOR((t).vectors[2])                                               \
     PRINT_COLOR((t).color)                                                     \
   }
 #define PRINT_BASIS(b)                                                         \
@@ -40,14 +40,14 @@
   }
 #define DEFAULT_BASIS                                                          \
   ((basis_t){                                                                  \
-      .x = (point_t){.x = 1},                                                  \
-      .y = (point_t){.y = 1},                                                  \
-      .z = (point_t){.z = 1},                                                  \
+      .x = (vector_t){.x = 1},                                                 \
+      .y = (vector_t){.y = 1},                                                 \
+      .z = (vector_t){.z = 1},                                                 \
   })
 #define DEFAULT_CAMERA                                                         \
   ((camera_t){                                                                 \
       .basis = DEFAULT_BASIS,                                                  \
-      .position = (point_t){0, 0, 0},                                          \
+      .position = (vector_t){0, 0, 0},                                         \
       .focal_length = 5,                                                       \
       .h_fov = DEG_TO_RAD(90),                                                 \
       .screen_width = 1920,                                                    \
@@ -76,7 +76,7 @@ typedef struct {
 } vector_t;
 
 typedef struct {
-  vector_t points[3];
+  vector_t vectors[3];
   color_t color;
   vector_t normal;
 } triangle_t;

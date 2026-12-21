@@ -10,9 +10,9 @@
 #define ASCII_STL_HEADER "solid"
 #define STL_HEADER_LEN (80)
 #define STL_TRIANGLE_TAIL_LEN (2)
-#define POINT_FROM_ARR(a) ((point_t){.x = a[0], .y = a[1], .z = a[2]})
+#define VECTOR_FROM_ARR(a) ((vector_t){.x = a[0], .y = a[1], .z = a[2]})
 #define DEFAULT_COLOR ((color_t){.r = 100, .g = 100, .b = 100})
-#define DEBUG_PRINT(...) ({printf(__VA_ARGS__);})
+#define DEBUG_PRINT(...) ({ printf(__VA_ARGS__); })
 
 /*
  * This function will set the color property of a triangle
@@ -47,23 +47,23 @@ triangle_t parse_triangle(FILE *file_p) {
   float point_2[DIMENSIONS - 1] = {};
   float point_3[DIMENSIONS - 1] = {};
 
-  if ((fread(normal, sizeof(float), DIMENSIONS - 1, file_p)
-       != DIMENSIONS - 1) ||
-      (fread(point_1, sizeof(float), DIMENSIONS - 1, file_p)
-       != DIMENSIONS - 1) ||
-      (fread(point_2, sizeof(float), DIMENSIONS - 1, file_p)
-       != DIMENSIONS - 1) ||
-      (fread(point_3, sizeof(float), DIMENSIONS - 1, file_p)
-       != DIMENSIONS - 1)) {
+  if ((fread(normal, sizeof(float), DIMENSIONS - 1, file_p) !=
+       DIMENSIONS - 1) ||
+      (fread(point_1, sizeof(float), DIMENSIONS - 1, file_p) !=
+       DIMENSIONS - 1) ||
+      (fread(point_2, sizeof(float), DIMENSIONS - 1, file_p) !=
+       DIMENSIONS - 1) ||
+      (fread(point_3, sizeof(float), DIMENSIONS - 1, file_p) !=
+       DIMENSIONS - 1)) {
     DEBUG_PRINT("Failed to parse triangle\n");
     return (triangle_t){};
   }
 
   triangle_t res = {};
-  res.normal = POINT_FROM_ARR(normal);
-  res.points[X] = POINT_FROM_ARR(point_1);
-  res.points[Y] = POINT_FROM_ARR(point_1);
-  res.points[Z] = POINT_FROM_ARR(point_2);
+  res.normal = VECTOR_FROM_ARR(normal);
+  res.vectors[X] = VECTOR_FROM_ARR(point_1);
+  res.vectors[Y] = VECTOR_FROM_ARR(point_1);
+  res.vectors[Z] = VECTOR_FROM_ARR(point_2);
   set_triangle_color(&res);
 
   /* skip the random 2 bytes at the end */
@@ -106,8 +106,8 @@ model_t parse_stl(char *filepath) {
 
   char *ascii_header = ASCII_STL_HEADER;
   char file_header[] = ASCII_STL_HEADER;
-  if (fread(file_header, sizeof(char), strlen(ascii_header), file_p)
-      != strlen(ascii_header)) {
+  if (fread(file_header, sizeof(char), strlen(ascii_header), file_p) !=
+      strlen(ascii_header)) {
     DEBUG_PRINT("Failed to read from %s\n", filepath);
     return (model_t){};
   }
@@ -124,8 +124,7 @@ model_t parse_stl(char *filepath) {
   /* First parse the number of triangles from the next 4 bytes */
 
   model_t res = {};
-  if (fread(&res.triangle_cnt, sizeof(uint32_t), 1, file_p)
-      != 1) {
+  if (fread(&res.triangle_cnt, sizeof(uint32_t), 1, file_p) != 1) {
     DEBUG_PRINT("Failed to read from %s\n", filepath);
     return (model_t){};
   }
@@ -151,4 +150,3 @@ model_t parse_stl(char *filepath) {
 
   return res;
 } /* parse_stl() */
-

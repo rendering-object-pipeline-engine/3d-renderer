@@ -4,8 +4,8 @@
 #include <math.h>
 #include <stdio.h>
 
-#include "matrix.h"
 #include "geometry.h"
+#include "matrix.h"
 
 /*
  * This function will get the rotation matrix for the given axis and angle
@@ -33,13 +33,13 @@ matrix_t *get_rotation_matrix(axis_t axis, double rads) {
      * +--              --+
      */
 
-    case X: {
-      res->data[Y][Y] = cos(rads);
-      res->data[Y][Z] = -sin(rads);
-      res->data[Z][Y] = sin(rads);
-      res->data[Z][Z] = cos(rads);
-      break;
-    }
+  case X: {
+    res->data[Y][Y] = cos(rads);
+    res->data[Y][Z] = -sin(rads);
+    res->data[Z][Y] = sin(rads);
+    res->data[Z][Z] = cos(rads);
+    break;
+  }
 
     /*
      * +--              --+
@@ -50,13 +50,13 @@ matrix_t *get_rotation_matrix(axis_t axis, double rads) {
      * +--              --+
      */
 
-    case Y: {
-      res->data[X][X] = cos(rads);
-      res->data[X][Z] = sin(rads);
-      res->data[Z][X] = -sin(rads);
-      res->data[Z][Z] = cos(rads);
-      break;
-    }
+  case Y: {
+    res->data[X][X] = cos(rads);
+    res->data[X][Z] = sin(rads);
+    res->data[Z][X] = -sin(rads);
+    res->data[Z][Z] = cos(rads);
+    break;
+  }
 
     /*
      * +--              --+
@@ -67,19 +67,19 @@ matrix_t *get_rotation_matrix(axis_t axis, double rads) {
      * +--              --+
      */
 
-    case Z: {
-      res->data[X][X] = cos(rads);
-      res->data[X][Y] = -sin(rads);
-      res->data[Y][X] = sin(rads);
-      res->data[Y][Y] = cos(rads);
-      break;
-    }
-    default: {
+  case Z: {
+    res->data[X][X] = cos(rads);
+    res->data[X][Y] = -sin(rads);
+    res->data[Y][X] = sin(rads);
+    res->data[Y][Y] = cos(rads);
+    break;
+  }
+  default: {
 
-     /* This should never be reachable */
+    /* This should never be reachable */
 
-      assert(0);
-    }
+    assert(0);
+  }
   }
 
   return res;
@@ -161,7 +161,6 @@ matrix_t *get_scale_matrix(double s_x, double s_y, double s_z) {
   return res;
 } /* get_scale_matrix() */
 
-
 /*
  * This funcion will rotate an orthonormal basis for a system
  * all angles are in radians
@@ -187,90 +186,91 @@ basis_t rotate_basis(basis_t basis, axis_t axis, double rads, char relative) {
   as_mat->data[Z][Z] = basis.z.z;
 
   matrix_t *r_m = get_rotation_matrix(axis, rads);
-  matrix_t *res_m = relative ? multiply_matrix(as_mat, r_m) :
-                               multiply_matrix(r_m, as_mat);
+  matrix_t *res_m =
+      relative ? multiply_matrix(as_mat, r_m) : multiply_matrix(r_m, as_mat);
   free_matrix(&r_m);
 
   basis_t res = (basis_t){
-    .x = (point_t){
-      .x = res_m->data[X][X],
-      .y = res_m->data[Y][X],
-      .z = res_m->data[Z][X],
-    },
-    .y = (point_t){
-      .x = res_m->data[X][Y],
-      .y = res_m->data[Y][Y],
-      .z = res_m->data[Z][Y],
-    },
-    .z = (point_t){
-      .x = res_m->data[X][Z],
-      .y = res_m->data[Y][Z],
-      .z = res_m->data[Z][Z],
-    },
+      .x =
+          (vector_t){
+              .x = res_m->data[X][X],
+              .y = res_m->data[Y][X],
+              .z = res_m->data[Z][X],
+          },
+      .y =
+          (vector_t){
+              .x = res_m->data[X][Y],
+              .y = res_m->data[Y][Y],
+              .z = res_m->data[Z][Y],
+          },
+      .z =
+          (vector_t){
+              .x = res_m->data[X][Z],
+              .y = res_m->data[Y][Z],
+              .z = res_m->data[Z][Z],
+          },
   };
   free_matrix(&res_m);
   return res;
 } /* rotate_basis() */
 
 /*
- * This function will calculate the position of the projection of a point
+ * This function will calculate the position of the projection of a vector
  * onto a given camera
  *
- * first it will translate the point into the relative basis of the camera,
+ * first it will translate the vector into the relative basis of the camera,
  * where x is left/right, y is up/down, and z is out/back
  *
  * formula for x and y of result
  * x = x'/(z'tan(h_fov * .5))
  * y = y'/(z'tan(v_fov * .5))
  *
- * returns the resulting point
+ * returns the resulting vector
  */
 
-point_t project_point(point_t point, camera_t camera) {
-  point_t seperation = subtract_point(point, camera.position);
+vector_t project_vector(vector_t vector, camera_t camera) {
+  vector_t seperation = subtract_vector(vector, camera.position);
 
-  point_t relative = change_point_coordinates(seperation, camera.basis);
+  vector_t relative = change_vector_coordinates(seperation, camera.basis);
   printf("%lf\n", camera.focal_length);
   if (relative.z < camera.focal_length) {
 
-    /* if the point is behind the camera, return */
+    /* if the vector is behind the camera, return */
 
-    return (point_t){.x = 0, .y = 0, .z = 0};
+    return (vector_t){.x = 0, .y = 0, .z = 0};
   }
 
   double aspect_ratio = (double)(camera.screen_width) / camera.screen_height;
 
-  printf("Relative: <%5.2lf,%5.2lf,%5.2lf>\n",
-      relative.x, relative.y, relative.z);
+  printf("Relative: <%5.2lf,%5.2lf,%5.2lf>\n", relative.x, relative.y,
+         relative.z);
   printf("TFOV:%lf\n", tan(camera.h_fov * .5));
-  return (point_t){
-    .x = (relative.x /
-         (relative.z * tan(camera.h_fov * .5))),
-    .y = aspect_ratio * (relative.y /
-         (relative.z * tan(camera.h_fov * .5))),
-    .z = 1,
+  return (vector_t){
+      .x = (relative.x / (relative.z * tan(camera.h_fov * .5))),
+      .y = aspect_ratio * (relative.y / (relative.z * tan(camera.h_fov * .5))),
+      .z = 1,
   };
-} /* project_point() */
+} /* project_vector() */
 
 /*
- * This function will return a point transformed into a new basis
+ * This function will return a vector transformed into a new basis
  * formula is
  * res.x = p * b.x / b.x * b.x
  * (* represents dot product)
  */
 
-point_t change_point_coordinates(point_t point, basis_t basis) {
+vector_t change_vector_coordinates(vector_t vector, basis_t basis) {
   assert(IS_VALID_BASIS(basis));
 
-  return (point_t){
-    .x = dot_product(point, basis.x) / dot_product(basis.x, basis.x),
-    .y = dot_product(point, basis.y) / dot_product(basis.y, basis.y),
-    .z = dot_product(point, basis.z) / dot_product(basis.z, basis.z),
+  return (vector_t){
+      .x = dot_product(vector, basis.x) / dot_product(basis.x, basis.x),
+      .y = dot_product(vector, basis.y) / dot_product(basis.y, basis.y),
+      .z = dot_product(vector, basis.z) / dot_product(basis.z, basis.z),
   };
-} /* change_point_coordinates() */
+} /* change_vector_coordinates() */
 
 /*
- * This function will change the change_coordinates of all points
+ * This function will change the change_coordinates of all vectors
  * in a triangle
  * Color is preserved
  *
@@ -284,7 +284,7 @@ triangle_t change_triangle_coordinates(triangle_t triangle, basis_t basis) {
   res.color = triangle.color;
 
   for (int i = 0; i < DIMENSIONS - 1; i++) {
-    res.points[i] = change_point_coordinates(triangle.points[i], basis);
+    res.vectors[i] = change_vector_coordinates(triangle.vectors[i], basis);
   }
 
   return res;

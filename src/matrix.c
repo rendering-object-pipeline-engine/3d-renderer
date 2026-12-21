@@ -197,7 +197,7 @@ matrix_t *multiply_matrix(const matrix_t *mat_1, const matrix_t *mat_2) {
 } /* multiply_matrix() */
 
 /*
- * This function will get the matrix representation of a given point
+ * This function will get the matrix representation of a given vector
  * This is literally
  * +- -+
  * | x |
@@ -209,19 +209,19 @@ matrix_t *multiply_matrix(const matrix_t *mat_1, const matrix_t *mat_2) {
  * returns the resulting matrix ON THE HEAP
  */
 
-matrix_t *point_to_matrix(vector_t point) {
+matrix_t *vector_to_matrix(vector_t vector) {
   matrix_t *res = create_matrix(DIMENSIONS, 1);
 
-  res->data[0][X] = point.x;
-  res->data[0][Y] = point.y;
-  res->data[0][Z] = point.z;
+  res->data[0][X] = vector.x;
+  res->data[0][Y] = vector.y;
+  res->data[0][Z] = vector.z;
   res->data[0][T] = 1;
 
   return res;
-} /* point_to_matrix() */
+} /* vector_to_matrix() */
 
 /*
- * This function will turn a matrix back into a point
+ * This function will turn a matrix back into a vector
  * for example
  * +- -+
  * | x |
@@ -233,7 +233,7 @@ matrix_t *point_to_matrix(vector_t point) {
  * n should always be one, but that is not checked by this function
  */
 
-vector_t matrix_to_point(const matrix_t *matrix) {
+vector_t matrix_to_vector(const matrix_t *matrix) {
   assert(matrix->cols == 1);
   assert(matrix->rows == DIMENSIONS);
   return (vector_t){
@@ -241,10 +241,10 @@ vector_t matrix_to_point(const matrix_t *matrix) {
       .y = matrix->data[0][Y],
       .z = matrix->data[0][Z],
   };
-} /* matrix_to_point() */
+} /* matrix_to_vector() */
 
 /*
- * This function will transform all points of a triangle by a given
+ * This function will transform all vectors of a triangle by a given
  * transform matrix
  * the color will be the same as the original triangle
  *
@@ -262,11 +262,11 @@ triangle_t transform_by_matrix(triangle_t triangle, const matrix_t *matrix) {
   res.color = triangle.color;
 
   for (size_t i = 0; i < DIMENSIONS - 1; i++) {
-    matrix_t *pim = point_to_matrix(triangle.points[i]);
+    matrix_t *pim = vector_to_matrix(triangle.vectors[i]);
     matrix_t *pfm = multiply_matrix(matrix, pim);
 
-    vector_t point_final = matrix_to_point(pfm);
-    res.points[i] = point_final;
+    vector_t vector_final = matrix_to_vector(pfm);
+    res.vectors[i] = vector_final;
     free_matrix(&pim);
     free_matrix(&pfm);
   }
@@ -275,7 +275,7 @@ triangle_t transform_by_matrix(triangle_t triangle, const matrix_t *matrix) {
 } /* transform_by_matrix() */
 
 /*
- * This function will calculate the dot product of two points
+ * This function will calculate the dot product of two vectors
  * This effectively treats them as vectors from the origin
  *
  * The dot product is probably mostly going to be used for coordinate changes
@@ -288,13 +288,13 @@ double dot_product(vector_t p_1, vector_t p_2) {
 } /* dot_product() */
 
 /*
- * This function will calculate the cross product of two points
+ * This function will calculate the cross product of two vectors
  * This effectively treats them as vectors from the origin
  *
  * the cross product has a few interesting properties, most useful
  * that the result is perpendicular to p1 and p2, as well as the magnitude
  * being equivalent to ||p1||||p2||cos(angle between)
- * This lets us use it to find what side of a line a point is on
+ * This lets us use it to find what side of a line a vector is on
  */
 
 vector_t cross_product(vector_t p_1, vector_t p_2) {
@@ -312,67 +312,67 @@ vector_t cross_product(vector_t p_1, vector_t p_2) {
  * (* represents dot product)
  */
 
-double tangent_between_points(vector_t p_1, vector_t p_2) {
+double tangent_between_vectors(vector_t p_1, vector_t p_2) {
   vector_t cross_p = cross_product(p_1, p_2);
   return magnitude(cross_p) / dot_product(p_1, p_2);
-} /* tangent_between_points() */
+} /* tangent_between_vectors() */
 
 /*
- * This function will add two points
+ * This function will add two vectors
  * This works exactly how you think it will
  * for (a,b,c) + (x,y,z) = (a+x,b+y,c+z)
  */
 
-vector_t add_point(vector_t p_1, vector_t p_2) {
+vector_t add_vector(vector_t p_1, vector_t p_2) {
   return (vector_t){
       .x = p_1.x + p_2.x,
       .y = p_1.y + p_2.y,
       .z = p_1.z + p_2.z,
   };
-} /* add_point() */
+} /* add_vector() */
 
 /*
- * This function wil subtract two points
- * This can be used to get the vector from one point to another
+ * This function wil subtract two vectors
+ * This can be used to get the vector from one vector to another
  * This is also literally just adding p_2 * -1
  */
 
-vector_t subtract_point(vector_t p_1, vector_t p_2) {
-  return add_point(p_1, multiply_point_by_scalar(p_2, 0 - 1));
-} /* subtract_point() */
+vector_t subtract_vector(vector_t p_1, vector_t p_2) {
+  return add_vector(p_1, multiply_vector_by_scalar(p_2, 0 - 1));
+} /* subtract_vector() */
 
 /*
- * This function finds the distance between two points
+ * This function finds the distance between two vectors
  * the formula is
  * ||p1 - p2||
  */
 
 double distance(vector_t p_1, vector_t p_2) {
-  return magnitude(subtract_point(p_1, p_2));
+  return magnitude(subtract_vector(p_1, p_2));
 } /* distance() */
 
 /*
- * This function will multiply a point by a scalar
+ * This function will multiply a vector by a scalar
  * for example multpying (x,y,z) by k gives (kx,ky,kz)
  * returns the result
  */
 
-vector_t multiply_point_by_scalar(vector_t point, int scalar) {
+vector_t multiply_vector_by_scalar(vector_t vector, int scalar) {
   return (vector_t){
-      .x = point.x * scalar,
-      .y = point.y * scalar,
-      .z = point.z * scalar,
+      .x = vector.x * scalar,
+      .y = vector.y * scalar,
+      .z = vector.z * scalar,
   };
-} /* multiply_point_by_scalar() */
+} /* multiply_vector_by_scalar() */
 
 /*
- * This function will return the magnitude of a point
- * this treats the point as a vector from the origin
+ * This function will return the magnitude of a vector
+ * this treats the vector as a vector from the origin
  * this is sqrt(x^2 + y^2 + z^2)
  */
 
-double magnitude(vector_t point) {
-  return sqrt(point.x * point.x + point.y * point.y + point.z * point.z);
+double magnitude(vector_t vector) {
+  return sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
 } /* magnitude() */
 
 /*
@@ -383,6 +383,6 @@ double magnitude(vector_t point) {
  */
 
 vector_t projection(vector_t vec, vector_t onto) {
-  return multiply_point_by_scalar(onto, dot_product(vec, onto) /
-                                            dot_product(onto, onto));
+  return multiply_vector_by_scalar(onto, dot_product(vec, onto) /
+                                             dot_product(onto, onto));
 } /* projection() */
