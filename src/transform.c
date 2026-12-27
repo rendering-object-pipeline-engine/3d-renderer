@@ -23,7 +23,6 @@ matrix_t *get_rotation_matrix(axis_t axis, double rads) {
   matrix_t *res = get_identity_matrix();
 
   switch (axis) {
-
     /*
      * +--              --+
      * | 1     0      0 0 |
@@ -75,7 +74,6 @@ matrix_t *get_rotation_matrix(axis_t axis, double rads) {
     break;
   }
   default: {
-
     /* This should never be reachable */
 
     assert(0);
@@ -83,7 +81,7 @@ matrix_t *get_rotation_matrix(axis_t axis, double rads) {
   }
 
   return res;
-} /* get_rotation_matrix() */
+} /* matrix_t *get_rotation_matrix() */
 
 /*
  * This function will get matrix for the given translation
@@ -106,7 +104,7 @@ matrix_t *get_translation_matrix(double t_x, double t_y, double t_z) {
   res->data[Z][T] = t_z;
 
   return res;
-} /* get_translation_matrix() */
+} /* matrix_t *get_translation_matrix() */
 
 /*
  * This function returns the 4x4 identity matrix
@@ -135,7 +133,7 @@ matrix_t *get_identity_matrix() {
   res->data[T][T] = 1;
 
   return res;
-} /* get_identity_matrix() */
+} /* matrix_t *get_identity_matrix() */
 
 /*
  * This function will get matrix for the given scale transformation
@@ -159,7 +157,7 @@ matrix_t *get_scale_matrix(double s_x, double s_y, double s_z) {
   res->data[T][T] = 1;
 
   return res;
-} /* get_scale_matrix() */
+} /* matrix_t *get_scale_matrix() */
 
 /*
  * This funcion will rotate an orthonormal basis for a system
@@ -212,7 +210,7 @@ basis_t rotate_basis(basis_t basis, axis_t axis, double rads, char relative) {
   };
   free_matrix(&res_m);
   return res;
-} /* rotate_basis() */
+} /* basis_t rotate_basis() */
 
 /*
  * This function will calculate the position of the projection of a vector
@@ -234,7 +232,6 @@ vector_t project_vector(vector_t vector, camera_t camera) {
   vector_t relative = change_vector_coordinates(seperation, camera.basis);
   printf("%lf\n", camera.focal_length);
   if (relative.z < camera.focal_length) {
-
     /* if the vector is behind the camera, return */
 
     return (vector_t){.x = 0, .y = 0, .z = 0};
@@ -242,7 +239,9 @@ vector_t project_vector(vector_t vector, camera_t camera) {
 
   double aspect_ratio = (double)(camera.screen_width) / camera.screen_height;
 
-  printf("Relative: <%5.2lf,%5.2lf,%5.2lf>\n", relative.x, relative.y,
+  printf("Relative: <%5.2lf,%5.2lf,%5.2lf>\n",
+         relative.x,
+         relative.y,
          relative.z);
   printf("TFOV:%lf\n", tan(camera.h_fov * .5));
   return (vector_t){
@@ -250,7 +249,7 @@ vector_t project_vector(vector_t vector, camera_t camera) {
       .y = aspect_ratio * (relative.y / (relative.z * tan(camera.h_fov * .5))),
       .z = 1,
   };
-} /* project_vector() */
+} /* vector_t project_vector() */
 
 /*
  * This function will return a vector transformed into a new basis
@@ -267,7 +266,7 @@ vector_t change_vector_coordinates(vector_t vector, basis_t basis) {
       .y = dot_product(vector, basis.y) / dot_product(basis.y, basis.y),
       .z = dot_product(vector, basis.z) / dot_product(basis.z, basis.z),
   };
-} /* change_vector_coordinates() */
+} /* vector_t change_vector_coordinates() */
 
 /*
  * This function will change the change_coordinates of all vectors
@@ -288,4 +287,4 @@ triangle_t change_triangle_coordinates(triangle_t triangle, basis_t basis) {
   }
 
   return res;
-} /* change_triangle_coordinates() */
+} /* triangle_t change_triangle_coordinates() */

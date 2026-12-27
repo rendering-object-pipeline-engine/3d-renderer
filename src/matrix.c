@@ -66,7 +66,6 @@ matrix_t *create_matrix(unsigned int rows, unsigned int cols) {
   matrix_t *res = (matrix_t *)(allocated);
   res->data = (double **)(allocated + sizeof(matrix_t));
   for (size_t i = 0; i < rows; i++) {
-
     /* We technically don't use double pointers since we know how long each row
      * is, however i like using A[i][j], so we do this instead */
 
@@ -79,7 +78,7 @@ matrix_t *create_matrix(unsigned int rows, unsigned int cols) {
   res->rows = rows;
 
   return res;
-} /* create_matrix() */
+} /* matrix_t *create_matrix() */
 
 /*
  * This function will free a given matrix and set it to NULL
@@ -92,7 +91,7 @@ matrix_t *create_matrix(unsigned int rows, unsigned int cols) {
 void free_matrix(matrix_t **matrix) {
   free(*matrix);
   *matrix = NULL;
-} /* free_matrix() */
+} /* void free_matrix() */
 
 /*
  * This function will give a visible printout of the matrix
@@ -119,7 +118,7 @@ void print_matrix(const matrix_t *matrix) {
     PRINT_BLANK_ROW(matrix->cols * (MATRIX_PRINT_NUM_WIDTH + 1 + 1))
   }
   PRINT_SEP_ROW(matrix->cols * (MATRIX_PRINT_NUM_WIDTH + 1 + 1));
-} /* print_matrix() */
+} /* void print_matrix() */
 
 /*
  * This function adds 2 matrices, and returns a new matrix
@@ -143,7 +142,7 @@ matrix_t *add_matrix(const matrix_t *mat_1, const matrix_t *mat_2) {
     }
   }
   return res;
-} /* add_matrix() */
+} /* matrix_t *add_matrix() */
 
 /*
  * This function multiplies a given matrix by a scalar
@@ -165,7 +164,7 @@ matrix_t *multiply_by_scalar(const matrix_t *matrix, int scalar) {
     }
   }
   return res;
-} /* multiply_by_scalar() */
+} /* matrix_t *multiply_by_scalar() */
 
 /*
  * This function will multiply two matrixes
@@ -194,7 +193,7 @@ matrix_t *multiply_matrix(const matrix_t *mat_1, const matrix_t *mat_2) {
   }
 
   return res;
-} /* multiply_matrix() */
+} /* matrix_t *multiply_matrix() */
 
 /*
  * This function will get the matrix representation of a given vector
@@ -218,7 +217,7 @@ matrix_t *vector_to_matrix(vector_t vector) {
   res->data[0][T] = 1;
 
   return res;
-} /* vector_to_matrix() */
+} /* matrix_t *vector_to_matrix() */
 
 /*
  * This function will turn a matrix back into a vector
@@ -241,7 +240,7 @@ vector_t matrix_to_vector(const matrix_t *matrix) {
       .y = matrix->data[0][Y],
       .z = matrix->data[0][Z],
   };
-} /* matrix_to_vector() */
+} /* vector_t matrix_to_vector() */
 
 /*
  * This function will transform all vectors of a triangle by a given
@@ -272,7 +271,7 @@ triangle_t transform_by_matrix(triangle_t triangle, const matrix_t *matrix) {
   }
 
   return res;
-} /* transform_by_matrix() */
+} /* triangle_t transform_by_matrix() */
 
 /*
  * This function will calculate the dot product of two vectors
@@ -285,7 +284,7 @@ triangle_t transform_by_matrix(triangle_t triangle, const matrix_t *matrix) {
 
 double dot_product(vector_t p_1, vector_t p_2) {
   return p_1.x * p_2.x + p_1.y * p_2.y + p_1.z * p_2.z;
-} /* dot_product() */
+} /* double dot_product() */
 
 /*
  * This function will calculate the cross product of two vectors
@@ -303,7 +302,7 @@ vector_t cross_product(vector_t p_1, vector_t p_2) {
       .y = -(p_1.x * p_2.z - p_1.z * p_2.x),
       .z = p_1.x * p_2.y - p_1.y * p_2.x,
   };
-} /* cross_product() */
+} /* vector_t cross_product() */
 
 /*
  * This function calculates the tangent of the angle between two vectors
@@ -315,7 +314,7 @@ vector_t cross_product(vector_t p_1, vector_t p_2) {
 double tangent_between_vectors(vector_t p_1, vector_t p_2) {
   vector_t cross_p = cross_product(p_1, p_2);
   return magnitude(cross_p) / dot_product(p_1, p_2);
-} /* tangent_between_vectors() */
+} /* double tangent_between_vectors() */
 
 /*
  * This function will add two vectors
@@ -329,7 +328,7 @@ vector_t add_vector(vector_t p_1, vector_t p_2) {
       .y = p_1.y + p_2.y,
       .z = p_1.z + p_2.z,
   };
-} /* add_vector() */
+} /* vector_t add_vector() */
 
 /*
  * This function wil subtract two vectors
@@ -339,7 +338,7 @@ vector_t add_vector(vector_t p_1, vector_t p_2) {
 
 vector_t subtract_vector(vector_t p_1, vector_t p_2) {
   return add_vector(p_1, multiply_vector_by_scalar(p_2, 0 - 1));
-} /* subtract_vector() */
+} /* vector_t subtract_vector() */
 
 /*
  * This function finds the distance between two vectors
@@ -349,7 +348,7 @@ vector_t subtract_vector(vector_t p_1, vector_t p_2) {
 
 double distance(vector_t p_1, vector_t p_2) {
   return magnitude(subtract_vector(p_1, p_2));
-} /* distance() */
+} /* double distance() */
 
 /*
  * This function will multiply a vector by a scalar
@@ -363,7 +362,7 @@ vector_t multiply_vector_by_scalar(vector_t vector, int scalar) {
       .y = vector.y * scalar,
       .z = vector.z * scalar,
   };
-} /* multiply_vector_by_scalar() */
+} /* vector_t multiply_vector_by_scalar() */
 
 /*
  * This function will return the magnitude of a vector
@@ -373,7 +372,7 @@ vector_t multiply_vector_by_scalar(vector_t vector, int scalar) {
 
 double magnitude(vector_t vector) {
   return sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
-} /* magnitude() */
+} /* double magnitude() */
 
 /*
  * This function calculates the projection of vec onto onto
@@ -385,4 +384,4 @@ double magnitude(vector_t vector) {
 vector_t projection(vector_t vec, vector_t onto) {
   return multiply_vector_by_scalar(onto, dot_product(vec, onto) /
                                              dot_product(onto, onto));
-} /* projection() */
+} /* vector_t projection() */

@@ -5,23 +5,17 @@
 
 #define DIMENSIONS (4)
 #define PI (3.14159265358979323846)
-#define ABS(n) (n == 0 ? 0 : (n > 0 ? 1 : -1))
-#define MAX(a, b) (a > b ? a : b)
-#define MIN(a, b) (a < b ? a : b)
-#define DEG_TO_RAD(d) (d * (PI / 180))
-#define RAD_TO_DEG(r) (r * (180 / PI))
+#define ABS(n) ((n) == 0 ? 0 : ((n) > 0 ? 1 : -1))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define DEG_TO_RAD(d) ((d) * (PI / 180))
+#define RAD_TO_DEG(r) ((r) * (180 / PI))
 #define PRINT_VECTOR(p)                                                        \
-  {                                                                            \
-    printf("(%5.2lf, %5.2lf, %5.2lf)\n", (p).x, (p).y, (p).z);                 \
-  }
+  { printf("(%5.2lf, %5.2lf, %5.2lf)\n", (p).x, (p).y, (p).z); }
 #define PRINT_VEC(v)                                                           \
-  {                                                                            \
-    printf("<%5.2lf, %5.2lf, %5.2lf>\n", (v).x, (v).y, (v).z);                 \
-  }
+  { printf("<%5.2lf, %5.2lf, %5.2lf>\n", (v).x, (v).y, (v).z); }
 #define PRINT_COLOR(c)                                                         \
-  {                                                                            \
-    printf("Color(r:%d, g:%d, b:%d)\n", (c).r, (c).g, (c).b);                  \
-  }
+  { printf("Color(r:%d, g:%d, b:%d)\n", (c).r, (c).g, (c).b); }
 #define PRINT_TRIANGLE(t)                                                      \
   {                                                                            \
     printf("Triangle\n");                                                      \
@@ -59,9 +53,12 @@
 #define ORTHAGONAL(u, v) (FP_EQ(dot_product(u, v), 0))
 #define FP_EQ(a, b) (ABS(a - b) < .00001)
 #define IS_VALID_BASIS(b)                                                      \
-  ((ORTHAGONAL((b).x, (b).y)) && (ORTHAGONAL((b).x, (b).z)) &&                 \
-   (ORTHAGONAL((b).y, (b).z)) && (FP_EQ(magnitude((b).x), 1)) &&               \
-   (FP_EQ(magnitude((b).y), 1)) && (FP_EQ(magnitude((b).z), 1)))
+  ((ORTHAGONAL((b).x, (b).y))                                                  \
+   && (ORTHAGONAL((b).x, (b).z))                                               \
+   && (ORTHAGONAL((b).y, (b).z))                                               \
+   && (FP_EQ(magnitude((b).x), 1))                                             \
+   && (FP_EQ(magnitude((b).y), 1))                                             \
+   && (FP_EQ(magnitude((b).z), 1)))
 
 typedef struct {
   unsigned char r;
