@@ -52,9 +52,10 @@ matrix_t *create_matrix(unsigned int rows, unsigned int cols) {
   assert(cols > 0);
   assert(rows > 0);
 
-  void *allocated =
-      calloc(1, sizeof(matrix_t) + (cols * rows) * sizeof(double) +
-                    rows * sizeof(void *));
+  void *allocated = calloc(1,
+                           sizeof(matrix_t)
+                           + (cols * rows) * sizeof(double)
+                           + rows * sizeof(void *));
   assert(allocated);
 
   /* This is just to satisfy the linter, I use a CHECK_ERROR macro
@@ -69,9 +70,10 @@ matrix_t *create_matrix(unsigned int rows, unsigned int cols) {
     /* We technically don't use double pointers since we know how long each row
      * is, however i like using A[i][j], so we do this instead */
 
-    res->data[i] =
-        (double *)(allocated + sizeof(matrix_t) + rows * sizeof(void *) +
-                   i * cols * sizeof(double));
+    res->data[i] = (double *)(allocated
+                              + sizeof(matrix_t)
+                              + rows * sizeof(void *)
+                              + i * cols * sizeof(double));
   }
 
   res->cols = cols;
@@ -105,7 +107,10 @@ void print_matrix(const matrix_t *matrix) {
 
   PRINT_SEP_ROW(matrix->cols * (MATRIX_PRINT_NUM_WIDTH + 1 + 1));
   char fstring[MAX_FSTRING_LEN] = "";
-  snprintf(fstring, MAX_FSTRING_LEN - 1, "%%%d.%dlf", MATRIX_PRINT_NUM_WIDTH,
+  snprintf(fstring,
+           MAX_FSTRING_LEN - 1,
+           "%%%d.%dlf",
+           MATRIX_PRINT_NUM_WIDTH,
            DECIMAL_ACCURACY);
   for (size_t i = 0; i < matrix->rows; i++) {
     printf("|");
@@ -382,6 +387,7 @@ double magnitude(vector_t vector) {
  */
 
 vector_t projection(vector_t vec, vector_t onto) {
-  return multiply_vector_by_scalar(onto, dot_product(vec, onto) /
-                                             dot_product(onto, onto));
+  return multiply_vector_by_scalar(onto,
+                                   dot_product(vec, onto)
+                                   / dot_product(onto, onto));
 } /* vector_t projection() */

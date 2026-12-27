@@ -245,8 +245,14 @@ vector_t project_vector(vector_t vector, camera_t camera) {
          relative.z);
   printf("TFOV:%lf\n", tan(camera.h_fov * .5));
   return (vector_t){
-      .x = (relative.x / (relative.z * tan(camera.h_fov * .5))),
-      .y = aspect_ratio * (relative.y / (relative.z * tan(camera.h_fov * .5))),
+      .x = camera.screen_width
+           * .5
+           * (1 + (relative.x / (relative.z * tan(camera.h_fov * .5)))),
+      .y = camera.screen_height
+           * .5
+           * (1
+              - aspect_ratio
+                    * (relative.y / (relative.z * tan(camera.h_fov * .5)))),
       .z = 1,
   };
 } /* vector_t project_vector() */
