@@ -247,7 +247,7 @@ vector_t project_vector(vector_t vector, camera_t camera) {
            * (1
               - aspect_ratio
                     * (relative.y / (relative.z * tan(camera.h_fov * .5)))),
-      .z = 1,
+      .z = camera.focal_length,
   };
 } /* vector_t project_vector() */
 

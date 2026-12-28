@@ -156,10 +156,6 @@ void draw_model(model_t model, camera_t cam) {
     vector_t orthonormal_vector =
         normalize(cross_product(t.vectors[0], t.vectors[1]));
 
-    PRINT_VECTOR(p0);
-    PRINT_VECTOR(p1);
-    PRINT_VECTOR(p2);
-
     if ((p0.z == 0) && (p1.z == 0) && (p2.z == 0)) {
       /* all behind near plane, go next */
       printf("behind the camera\n");
@@ -185,11 +181,6 @@ void draw_model(model_t model, camera_t cam) {
         vector_t p1_p = subtract_vector(p, p1);
         vector_t p2_p = subtract_vector(p, p2);
 
-        PRINT_VECTOR(p0);
-        PRINT_VECTOR(p1);
-        PRINT_VECTOR(p0_p1);
-        PRINT_VECTOR(p0_p);
-
         char cross_prod_p0_sign = SIGN(cross_product(p0_p1, p0_p).z);
         char cross_prod_p1_sign = SIGN(cross_product(p1_p2, p1_p).z);
         char cross_prod_p2_sign = SIGN(cross_product(p2_p0, p2_p).z);
@@ -200,18 +191,67 @@ void draw_model(model_t model, camera_t cam) {
           /* inside the triangle */
           double distance = ABS(dot_product(orthonormal_vector, p0_p));
 
-          printf("Point is %lf away\n", distance);
-
-          if ((!z_buf[y][x]) || (distance < z_buf[y][x])) {
-            printf("DREW A PIXEL\n");
+          if ((!z_buf[y][x]) || (distance <= z_buf[y][x])) {
             z_buf[y][x] = distance;
             g_screen[y][x] = color;
           }
-        } else {
-          printf("Not in the triangle, %hhd, %hhd, %hhd\n",
-                 cross_prod_p0_sign,
-                 cross_prod_p1_sign,
-                 cross_prod_p2_sign);
+        }
+      }
+    }
+
+    /* draw the wireframe */
+
+    /* x0, y0, x1, y1 */
+    double lines[3][4] = {
+        {p0.x, p0.y, p1.x, p1.y},
+        {p1.x, p1.y, p2.x, p2.y},
+        {p2.x, p2.y, p0.x, p0.y},
+    };
+    for (unsigned char i = 0; i < 3; i++) {
+      int x0 = ROUND(lines[i][0]);
+      int y0 = ROUND(lines[i][1]);
+      int x1 = ROUND(lines[i][2]);
+      int y1 = ROUND(lines[i][3]);
+
+      int dx = ABS(x1 - x0);
+      int dy = -ABS(y1 - y0);
+      int sx = SIGN(x1 - x0);
+      int sy = SIGN(y1 - y0);
+      int e = dx + dy;
+
+      int x = x0;
+      int y = y0;
+
+      while (1) {
+        if ((x > 0)
+            && (x < g_config.screen_width)
+            && (y > 0)
+            && (y < g_config.screen_height)) {
+          vector_t p = {.x = x, .y = y, .z = cam.focal_length};
+          vector_t vec = subtract_vector(p0, p);
+          double distance = ABS(dot_product(orthonormal_vector, vec));
+          if ((!z_buf[y][x]) || (distance <= z_buf[y][x])) {
+            z_buf[y][x] = distance;
+            g_screen[y][x] = (color_t){0, 0, 0};
+          }
+        }
+
+        if ((2 * e) >= dy) {
+          if (x == x1) {
+            break;
+          }
+
+          e += dy;
+          x += sx;
+        }
+
+        if ((2 * e) <= dx) {
+          if (y == y1) {
+            break;
+          }
+
+          e += dx;
+          y += sy;
         }
       }
     }
