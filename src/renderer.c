@@ -134,6 +134,8 @@ void renderer_quit() {
  */
 
 void clear_screen() {
+  ASSERT(g_config.initialized,
+         "Renderer was not initialized before clear_screen() was called");
   memset(g_screen + g_config.screen_height,
          0,
          g_config.screen_height * g_config.screen_width * sizeof(color_t));
