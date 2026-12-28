@@ -15,7 +15,7 @@
 #define ASSERT(cond, msg)                                                      \
   {                                                                            \
     if (!cond) {                                                               \
-      fprintf(stderr, "%s", (msg));                                            \
+      fprintf(stderr, "ERR ASSERT FAILED: %s\n", (msg));                       \
       assert(cond);                                                            \
     }                                                                          \
   }
@@ -42,6 +42,8 @@ void sdl_init(unsigned int screen_width, unsigned int screen_height);
 
 void renderer_init(unsigned int screen_width, unsigned int screen_height) {
   ASSERT(!g_config.initialized, "Renderer was already initialized");
+  ASSERT(screen_width, "screen_width must be greater than 0");
+  ASSERT(screen_height, "screen_height must be greater than 0");
 
   color_t **allocation =
       calloc(1,
