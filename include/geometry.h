@@ -3,13 +3,9 @@
 
 #include <stdint.h>
 
+#include "math_util.h"
+
 #define DIMENSIONS (4)
-#define PI (3.14159265358979323846)
-#define ABS(n) ((n) == 0 ? 0 : ((n) > 0 ? 1 : -1))
-#define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
-#define DEG_TO_RAD(d) ((d) * (PI / 180))
-#define RAD_TO_DEG(r) ((r) * (180 / PI))
 #define PRINT_VECTOR(p)                                                        \
   { printf("(%5.2lf, %5.2lf, %5.2lf)\n", (p).x, (p).y, (p).z); }
 #define PRINT_VEC(v)                                                           \

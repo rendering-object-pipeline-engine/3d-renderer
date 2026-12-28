@@ -10,5 +10,6 @@ void renderer_init(unsigned int screen_width, unsigned int screen_height);
 void renderer_quit();
 
 void draw_frame();
+void draw_model(model_t, camera_t);
 
 #endif /* ifndef RENDERER_H */

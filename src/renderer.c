@@ -1,9 +1,13 @@
 #include "renderer.h"
 #include "geometry.h"
+#include "math_util.h"
+#include "matrix.h"
+#include "transform.h"
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_video.h>
 #include <assert.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -92,9 +96,10 @@ void draw_frame() {
 
   /* We don't have to clear the render because we overwrite it all anyway */
 
-  for (unsigned int x = 0; x < g_config.screen_width; x++) {
-    for (unsigned int y = 0; y < g_config.screen_height; y++) {
-      color_t color = g_screen[y][x];
+  for (unsigned int y = 0; y < g_config.screen_height; y++) {
+    color_t *row = g_screen[y];
+    for (unsigned int x = 0; x < g_config.screen_width; x++) {
+      color_t color = row[x];
       SDL_SetRenderDrawColor(g_config.renderer, color.r, color.g, color.b, 255);
       SDL_RenderPoint(g_config.renderer, x, y);
     }
@@ -123,3 +128,90 @@ void renderer_quit() {
 
   memset(&g_config, 0, sizeof(g_config));
 } /* void renderer_quit() */
+
+/*
+ * This function will clear g_screen
+ */
+
+void clear_screen() {
+  memset(g_screen + g_config.screen_height,
+         0,
+         g_config.screen_height * g_config.screen_width * sizeof(color_t));
+} /* void clear_screen() */
+
+void draw_model(model_t model, camera_t cam) {
+  ASSERT(g_config.initialized,
+         "Renderer was not initialized before draw_model() was called");
+  float z_buf[g_config.screen_height][g_config.screen_width] = {};
+
+  for (size_t i = 0; i < model.triangle_cnt; i++) {
+    triangle_t t = model.triangles[i];
+    color_t color = t.color;
+
+    vector_t p0 = project_vector(t.vectors[0], cam);
+    vector_t p1 = project_vector(t.vectors[1], cam);
+    vector_t p2 = project_vector(t.vectors[2], cam);
+    vector_t orthonormal_vector =
+        normalize(cross_product(t.vectors[0], t.vectors[1]));
+
+    PRINT_VECTOR(p0);
+    PRINT_VECTOR(p1);
+    PRINT_VECTOR(p2);
+
+    if ((p0.z == 0) && (p1.z == 0) && (p2.z == 0)) {
+      /* all behind near plane, go next */
+      printf("behind the camera\n");
+      continue;
+    }
+
+    vector_t p0_p1 = subtract_vector(p1, p0);
+    vector_t p1_p2 = subtract_vector(p2, p1);
+    vector_t p2_p0 = subtract_vector(p0, p2);
+
+    size_t min_x =
+        MIN(ROUND(MIN(p0.x, MIN(p1.x, p2.x))), g_config.screen_width);
+    size_t max_x = MAX(ROUND(MAX(p0.x, MAX(p1.x, p2.x))), 0);
+    size_t min_y =
+        MIN(ROUND(MIN(p0.y, MIN(p1.y, p2.y))), g_config.screen_height);
+    size_t max_y = MAX(ROUND(MAX(p0.y, MAX(p1.y, p2.y))), 0);
+
+    for (size_t x = min_x; x < max_x; x++) {
+      for (size_t y = min_y; y < max_y; y++) {
+        vector_t p = {.x = x, .y = y, .z = cam.focal_length};
+
+        vector_t p0_p = subtract_vector(p, p0);
+        vector_t p1_p = subtract_vector(p, p1);
+        vector_t p2_p = subtract_vector(p, p2);
+
+        PRINT_VECTOR(p0);
+        PRINT_VECTOR(p1);
+        PRINT_VECTOR(p0_p1);
+        PRINT_VECTOR(p0_p);
+
+        char cross_prod_p0_sign = SIGN(cross_product(p0_p1, p0_p).z);
+        char cross_prod_p1_sign = SIGN(cross_product(p1_p2, p1_p).z);
+        char cross_prod_p2_sign = SIGN(cross_product(p2_p0, p2_p).z);
+
+        if ((cross_prod_p0_sign == cross_prod_p1_sign)
+            && (cross_prod_p1_sign == cross_prod_p2_sign)
+            && (cross_prod_p2_sign == cross_prod_p0_sign)) {
+          /* inside the triangle */
+          double distance = ABS(dot_product(orthonormal_vector, p0_p));
+
+          printf("Point is %lf away\n", distance);
+
+          if ((!z_buf[y][x]) || (distance < z_buf[y][x])) {
+            printf("DREW A PIXEL\n");
+            z_buf[y][x] = distance;
+            g_screen[y][x] = color;
+          }
+        } else {
+          printf("Not in the triangle, %hhd, %hhd, %hhd\n",
+                 cross_prod_p0_sign,
+                 cross_prod_p1_sign,
+                 cross_prod_p2_sign);
+        }
+      }
+    }
+  }
+} /* void draw_model() */

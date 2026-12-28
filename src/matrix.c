@@ -342,7 +342,7 @@ vector_t add_vector(vector_t p_1, vector_t p_2) {
  */
 
 vector_t subtract_vector(vector_t p_1, vector_t p_2) {
-  return add_vector(p_1, multiply_vector_by_scalar(p_2, 0 - 1));
+  return add_vector(p_1, multiply_vector_by_scalar(p_2, -1));
 } /* vector_t subtract_vector() */
 
 /*
@@ -361,7 +361,7 @@ double distance(vector_t p_1, vector_t p_2) {
  * returns the result
  */
 
-vector_t multiply_vector_by_scalar(vector_t vector, int scalar) {
+vector_t multiply_vector_by_scalar(vector_t vector, double scalar) {
   return (vector_t){
       .x = vector.x * scalar,
       .y = vector.y * scalar,
@@ -391,3 +391,14 @@ vector_t projection(vector_t vec, vector_t onto) {
                                    dot_product(vec, onto)
                                    / dot_product(onto, onto));
 } /* vector_t projection() */
+
+/*
+ * This function will take a vector and return that vector
+ * with the same direction and a magnitude of 1
+ */
+
+vector_t normalize(vector_t v) {
+  double l = magnitude(v);
+  double inv_l = 1 / l;
+  return multiply_vector_by_scalar(v, inv_l);
+} /* vector_t normalize() */

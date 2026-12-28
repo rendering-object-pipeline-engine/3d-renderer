@@ -230,7 +230,6 @@ vector_t project_vector(vector_t vector, camera_t camera) {
   vector_t seperation = subtract_vector(vector, camera.position);
 
   vector_t relative = change_vector_coordinates(seperation, camera.basis);
-  printf("%lf\n", camera.focal_length);
   if (relative.z < camera.focal_length) {
     /* if the vector is behind the camera, return */
 
@@ -239,11 +238,6 @@ vector_t project_vector(vector_t vector, camera_t camera) {
 
   double aspect_ratio = (double)(camera.screen_width) / camera.screen_height;
 
-  printf("Relative: <%5.2lf,%5.2lf,%5.2lf>\n",
-         relative.x,
-         relative.y,
-         relative.z);
-  printf("TFOV:%lf\n", tan(camera.h_fov * .5));
   return (vector_t){
       .x = camera.screen_width
            * .5

@@ -22,7 +22,7 @@
 
 void set_triangle_color(triangle_t *triangle) {
   triangle->color = DEFAULT_COLOR;
-} /* set_triangle_color() */
+} /* void set_triangle_color() */
 
 /*
  * this function will parse a triangle_t from an stl file
@@ -47,14 +47,13 @@ triangle_t parse_triangle(FILE *file_p) {
   float point_2[DIMENSIONS - 1] = {};
   float point_3[DIMENSIONS - 1] = {};
 
-  if ((fread(normal, sizeof(float), DIMENSIONS - 1, file_p) !=
-       DIMENSIONS - 1) ||
-      (fread(point_1, sizeof(float), DIMENSIONS - 1, file_p) !=
-       DIMENSIONS - 1) ||
-      (fread(point_2, sizeof(float), DIMENSIONS - 1, file_p) !=
-       DIMENSIONS - 1) ||
-      (fread(point_3, sizeof(float), DIMENSIONS - 1, file_p) !=
-       DIMENSIONS - 1)) {
+  if ((fread(normal, sizeof(float), DIMENSIONS - 1, file_p) != DIMENSIONS - 1)
+      || (fread(point_1, sizeof(float), DIMENSIONS - 1, file_p)
+          != DIMENSIONS - 1)
+      || (fread(point_2, sizeof(float), DIMENSIONS - 1, file_p)
+          != DIMENSIONS - 1)
+      || (fread(point_3, sizeof(float), DIMENSIONS - 1, file_p)
+          != DIMENSIONS - 1)) {
     DEBUG_PRINT("Failed to parse triangle\n");
     return (triangle_t){};
   }
@@ -62,8 +61,8 @@ triangle_t parse_triangle(FILE *file_p) {
   triangle_t res = {};
   res.normal = VECTOR_FROM_ARR(normal);
   res.vectors[X] = VECTOR_FROM_ARR(point_1);
-  res.vectors[Y] = VECTOR_FROM_ARR(point_1);
-  res.vectors[Z] = VECTOR_FROM_ARR(point_2);
+  res.vectors[Y] = VECTOR_FROM_ARR(point_2);
+  res.vectors[Z] = VECTOR_FROM_ARR(point_3);
   set_triangle_color(&res);
 
   /* skip the random 2 bytes at the end */
@@ -71,7 +70,7 @@ triangle_t parse_triangle(FILE *file_p) {
   fseek(file_p, STL_TRIANGLE_TAIL_LEN, SEEK_CUR);
 
   return res;
-} /* parse_triangle() */
+} /* triangle_t parse_triangle() */
 
 /*
  * This function will return a model from an stl
@@ -106,8 +105,8 @@ model_t parse_stl(char *filepath) {
 
   char *ascii_header = ASCII_STL_HEADER;
   char file_header[] = ASCII_STL_HEADER;
-  if (fread(file_header, sizeof(char), strlen(ascii_header), file_p) !=
-      strlen(ascii_header)) {
+  if (fread(file_header, sizeof(char), strlen(ascii_header), file_p)
+      != strlen(ascii_header)) {
     DEBUG_PRINT("Failed to read from %s\n", filepath);
     return (model_t){};
   }
@@ -149,4 +148,4 @@ model_t parse_stl(char *filepath) {
   DEBUG_PRINT("Succesfully read model %s\n", filepath);
 
   return res;
-} /* parse_stl() */
+} /* model_t parse_stl() */
