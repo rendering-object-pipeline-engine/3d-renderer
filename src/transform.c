@@ -250,28 +250,28 @@ matrix_t *get_scale_matrix(double s_x, double s_y, double s_z) {
  * returns the resulting vector
  */
 
-vector_t project_vector(vector_t vector, camera_t camera) {
-  vector_t seperation = subtract_vector(vector, camera.position);
+vector_t project_vector(vector_t vector, const camera_t *camera) {
+  vector_t seperation = subtract_vector(vector, camera->position);
 
-  vector_t relative = change_vector_coordinates(seperation, camera.basis);
-  if (relative.z < camera.focal_length) {
+  vector_t relative = change_vector_coordinates(seperation, camera->basis);
+  if (relative.z < camera->focal_length) {
     /* if the vector is behind the camera, return */
 
     return (vector_t){.x = 0, .y = 0, .z = 0};
   }
 
-  double aspect_ratio = (double)(camera.screen_width) / camera.screen_height;
+  double aspect_ratio = (double)(camera->screen_width) / camera->screen_height;
 
   return (vector_t){
-      .x = camera.screen_width
+      .x = camera->screen_width
            * .5
-           * (1 + (relative.x / (relative.z * tan(camera.h_fov * .5)))),
-      .y = camera.screen_height
+           * (1 + (relative.x / (relative.z * tan(camera->h_fov * .5)))),
+      .y = camera->screen_height
            * .5
            * (1
               - aspect_ratio
-                    * (relative.y / (relative.z * tan(camera.h_fov * .5)))),
-      .z = camera.focal_length,
+                    * (relative.y / (relative.z * tan(camera->h_fov * .5)))),
+      .z = camera->focal_length,
   };
 } /* vector_t project_vector() */
 

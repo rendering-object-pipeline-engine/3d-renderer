@@ -12,6 +12,6 @@ basis_t rotate_basis_global(basis_t basis, axis_t axis, double rads);
 basis_t rotate_basis_relative(basis_t basis, axis_t axis, double rads);
 vector_t change_vector_coordinates(vector_t, basis_t);
 triangle_t change_triangle_coordinates(triangle_t, basis_t);
-vector_t project_vector(vector_t, camera_t);
+vector_t project_vector(vector_t, const camera_t *);
 
 #endif // !TRANSFORM_H

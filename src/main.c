@@ -30,10 +30,10 @@ int main(int argc, char *argv[]) {
   size_t max_frames = 500;
   timespec_get(&start, TIME_UTC);
   while (frame_counter < max_frames) {
-    draw_model(suzanne, cam);
-    draw_axis(DEFAULT_BASIS.x, cam, X_AXIS_COLOR);
-    draw_axis(DEFAULT_BASIS.y, cam, Y_AXIS_COLOR);
-    draw_axis(DEFAULT_BASIS.z, cam, Z_AXIS_COLOR);
+    draw_model(suzanne, &cam);
+    draw_axis(DEFAULT_BASIS.x, &cam, X_AXIS_COLOR);
+    draw_axis(DEFAULT_BASIS.y, &cam, Y_AXIS_COLOR);
+    draw_axis(DEFAULT_BASIS.z, &cam, Z_AXIS_COLOR);
     draw_border(WHITE);
     draw_frame();
     printf("Drew frame %d\n", frame_counter);

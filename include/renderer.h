@@ -11,10 +11,11 @@ void renderer_quit();
 
 void draw_frame();
 void clear_screen();
-void draw_model(model_t, camera_t);
+void draw_model(model_t, const camera_t *);
+void draw_triangle(const triangle_t *, const camera_t *);
 
-void draw_line(vector_t, vector_t, vector_t, camera_t, color_t);
-void draw_axis(vector_t, camera_t, color_t);
+void draw_line(vector_t, vector_t, vector_t, const camera_t *, color_t);
+void draw_axis(vector_t, const camera_t *, color_t);
 void draw_border(color_t);
 
 #endif /* ifndef RENDERER_H */

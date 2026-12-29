@@ -166,72 +166,73 @@ void clear_screen() {
   }
 } /* void clear_screen() */
 
-void draw_model(model_t model, camera_t cam) {
+void draw_model(model_t model, const camera_t *cam) {
   ASSERT(g_config.initialized,
          "Renderer was not initialized before draw_model() was called");
   clear_screen();
 
   for (size_t i = 0; i < model.triangle_cnt; i++) {
     triangle_t t = model.triangles[i];
-    color_t color = t.color;
-
-    vector_t p0 = project_vector(t.vectors[0], cam);
-    vector_t p1 = project_vector(t.vectors[1], cam);
-    vector_t p2 = project_vector(t.vectors[2], cam);
-    vector_t orthonormal_vector =
-        normalize(cross_product(t.vectors[0], t.vectors[1]));
-
-    if ((p0.z == 0) && (p1.z == 0) && (p2.z == 0)) {
-      /* all behind near plane, go next */
-      continue;
-    }
-
-    vector_t p0_p1 = subtract_vector(p1, p0);
-    vector_t p1_p2 = subtract_vector(p2, p1);
-    vector_t p2_p0 = subtract_vector(p0, p2);
-
-    size_t min_x =
-        MIN(ROUND(MIN(p0.x, MIN(p1.x, p2.x))), g_config.screen_width);
-    size_t max_x = MAX(ROUND(MAX(p0.x, MAX(p1.x, p2.x))), 0);
-    size_t min_y =
-        MIN(ROUND(MIN(p0.y, MIN(p1.y, p2.y))), g_config.screen_height);
-    size_t max_y = MAX(ROUND(MAX(p0.y, MAX(p1.y, p2.y))), 0);
-
-    for (size_t x = min_x; x < max_x; x++) {
-      for (size_t y = min_y; y < max_y; y++) {
-        vector_t p = {.x = x, .y = y, .z = cam.focal_length};
-
-        vector_t p0_p = subtract_vector(p, p0);
-        vector_t p1_p = subtract_vector(p, p1);
-        vector_t p2_p = subtract_vector(p, p2);
-
-        char cross_prod_p0_sign = SIGN(cross_product(p0_p1, p0_p).z);
-        char cross_prod_p1_sign = SIGN(cross_product(p1_p2, p1_p).z);
-        char cross_prod_p2_sign = SIGN(cross_product(p2_p0, p2_p).z);
-
-        if ((cross_prod_p0_sign == cross_prod_p1_sign)
-            && (cross_prod_p1_sign == cross_prod_p2_sign)
-            && (cross_prod_p2_sign == cross_prod_p0_sign)) {
-          /* inside the triangle */
-          double distance = ABS(dot_product(orthonormal_vector, p0_p));
-
-          if ((!g_z_buf[y][x]) || (distance <= g_z_buf[y][x])) {
-            g_z_buf[y][x] = distance;
-            g_screen[y][x] = color;
-          }
-        }
-      }
-    }
-
-    /* draw the wireframe */
-    draw_line(p0, p1, orthonormal_vector, cam, BLACK);
-    draw_line(p1, p2, orthonormal_vector, cam, BLACK);
-    draw_line(p2, p0, orthonormal_vector, cam, BLACK);
+    draw_triangle(&t, cam);
   }
 } /* void draw_model() */
 
-void draw_line(vector_t p0, vector_t p1, vector_t orthonorm, camera_t cam,
-               color_t color) {
+void draw_triangle(const triangle_t *t, const camera_t *cam) {
+  color_t color = t->color;
+
+  vector_t orthonormal_vector = normalize(t->normal);
+  vector_t p0 = project_vector(t->vectors[0], cam);
+  vector_t p1 = project_vector(t->vectors[1], cam);
+  vector_t p2 = project_vector(t->vectors[2], cam);
+
+  if ((p0.z == 0) && (p1.z == 0) && (p2.z == 0)) {
+    /* all behind near plane, go next */
+    return;
+  }
+
+  vector_t p0_p1 = subtract_vector(p1, p0);
+  vector_t p1_p2 = subtract_vector(p2, p1);
+  vector_t p2_p0 = subtract_vector(p0, p2);
+
+  size_t min_x = MIN(ROUND(MIN(p0.x, MIN(p1.x, p2.x))), g_config.screen_width);
+  size_t max_x = MAX(ROUND(MAX(p0.x, MAX(p1.x, p2.x))), 0);
+  size_t min_y = MIN(ROUND(MIN(p0.y, MIN(p1.y, p2.y))), g_config.screen_height);
+  size_t max_y = MAX(ROUND(MAX(p0.y, MAX(p1.y, p2.y))), 0);
+
+  for (size_t x = min_x; x < max_x; x++) {
+    for (size_t y = min_y; y < max_y; y++) {
+      vector_t p = {.x = x, .y = y, .z = cam->focal_length};
+
+      vector_t p0_p = subtract_vector(p, p0);
+      vector_t p1_p = subtract_vector(p, p1);
+      vector_t p2_p = subtract_vector(p, p2);
+
+      char cross_prod_p0_sign = SIGN(cross_product(p0_p1, p0_p).z);
+      char cross_prod_p1_sign = SIGN(cross_product(p1_p2, p1_p).z);
+      char cross_prod_p2_sign = SIGN(cross_product(p2_p0, p2_p).z);
+
+      if ((cross_prod_p0_sign == cross_prod_p1_sign)
+          && (cross_prod_p1_sign == cross_prod_p2_sign)
+          && (cross_prod_p2_sign == cross_prod_p0_sign)) {
+        /* inside the triangle */
+        double distance = ABS(dot_product(orthonormal_vector, p0_p));
+
+        if ((!g_z_buf[y][x]) || (distance <= g_z_buf[y][x])) {
+          g_z_buf[y][x] = distance;
+          g_screen[y][x] = color;
+        }
+      }
+    }
+  }
+
+  /* draw the wireframe */
+  draw_line(p0, p1, orthonormal_vector, cam, BLACK);
+  draw_line(p1, p2, orthonormal_vector, cam, BLACK);
+  draw_line(p2, p0, orthonormal_vector, cam, BLACK);
+} /* void draw_triangle() */
+
+void draw_line(vector_t p0, vector_t p1, vector_t orthonorm,
+               const camera_t *cam, color_t color) {
   int x0 = ROUND(p0.x);
   int y0 = ROUND(p0.y);
   int x1 = ROUND(p1.x);
@@ -251,7 +252,7 @@ void draw_line(vector_t p0, vector_t p1, vector_t orthonorm, camera_t cam,
         && (x < g_config.screen_width)
         && (y > 0)
         && (y < g_config.screen_height)) {
-      vector_t p = {.x = x, .y = y, .z = cam.focal_length};
+      vector_t p = {.x = x, .y = y, .z = cam->focal_length};
       vector_t vec = subtract_vector(p0, p);
       double distance = ABS(dot_product(orthonorm, vec));
       if ((!g_z_buf[y][x]) || (distance <= g_z_buf[y][x])) {
@@ -280,7 +281,7 @@ void draw_line(vector_t p0, vector_t p1, vector_t orthonorm, camera_t cam,
   }
 } /* void draw_line() */
 
-void draw_axis(vector_t vec, camera_t cam, color_t color) {
+void draw_axis(vector_t vec, const camera_t *cam, color_t color) {
   vector_t norm_vec = normalize(vec);
   double axis_lim = (double)(1l << 32);
   vector_t min_v = multiply_vector_by_scalar(norm_vec, -axis_lim);
@@ -295,14 +296,14 @@ void draw_axis(vector_t vec, camera_t cam, color_t color) {
    * y = p.y + m(x - p.x)
    * x = (y - p.y)/m + p.x
    */
-  vector_t left_x = {0, minax.y + m * (0 - minax.x), cam.focal_length};
+  vector_t left_x = {0, minax.y + m * (0 - minax.x), cam->focal_length};
   vector_t right_x = {g_config.screen_width,
                       minax.y + m * (g_config.screen_width - minax.x),
-                      cam.focal_length};
-  vector_t bottom_y = {((0 - minax.y) / m) + minax.x, 0, cam.focal_length};
+                      cam->focal_length};
+  vector_t bottom_y = {((0 - minax.y) / m) + minax.x, 0, cam->focal_length};
   vector_t top_y = {((g_config.screen_height - minax.y) / m) + minax.x,
                     g_config.screen_height,
-                    cam.focal_length};
+                    cam->focal_length};
 
   /*
    * the line of the axis passing through the camera must either
@@ -335,7 +336,7 @@ void draw_axis(vector_t vec, camera_t cam, color_t color) {
   }
 
   if (cnt == 2) {
-    draw_line(points[0], points[1], cam.basis.z, cam, color);
+    draw_line(points[0], points[1], cam->basis.z, cam, color);
   }
 } /* void draw_axis() */
 
