@@ -5,6 +5,7 @@
 #include "transform.h"
 #include "colors.h"
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_video.h>
 #include <assert.h>
@@ -32,6 +33,7 @@ struct {
   char initialized;
   SDL_Window *window;
   SDL_Renderer *renderer;
+  SDL_Texture *main_texture;
 } g_config;
 
 void sdl_init(unsigned int screen_width, unsigned int screen_height);
@@ -72,12 +74,11 @@ void renderer_init(unsigned int screen_width, unsigned int screen_height) {
   g_screen = screen_alloc;
   g_z_buf = z_buf_alloc;
 
-  sdl_init(screen_width, screen_height);
-
   g_config.screen_width = screen_width;
   g_config.screen_height = screen_height;
   g_config.initialized = 1;
 
+  sdl_init(screen_width, screen_height);
   clear_screen();
 } /* void renderer_init() */
 
@@ -97,6 +98,11 @@ void sdl_init(unsigned int screen_width, unsigned int screen_height) {
                                      screen_height,
                                      SDL_WINDOW_RESIZABLE);
   g_config.renderer = SDL_CreateRenderer(g_config.window, NULL);
+  g_config.main_texture = SDL_CreateTexture(g_config.renderer,
+                                            SDL_PIXELFORMAT_RGB24,
+                                            SDL_TEXTUREACCESS_STREAMING,
+                                            g_config.screen_width,
+                                            g_config.screen_height);
 } /* void sdl_init() */
 
 /*
@@ -112,16 +118,12 @@ void draw_frame() {
          "Renderer was not initialized before draw_frame() was called");
 
   /* We don't have to clear the render because we overwrite it all anyway */
+  SDL_UpdateTexture(g_config.main_texture,
+                    NULL,
+                    &g_screen[g_config.screen_height],
+                    g_config.screen_width * sizeof(color_t));
 
-  for (unsigned int y = 0; y < g_config.screen_height; y++) {
-    color_t *row = g_screen[y];
-    for (unsigned int x = 0; x < g_config.screen_width; x++) {
-      color_t color = row[x];
-      SDL_SetRenderDrawColor(g_config.renderer, color.r, color.g, color.b, 255);
-      SDL_RenderPoint(g_config.renderer, x, y);
-    }
-  }
-
+  SDL_RenderTexture(g_config.renderer, g_config.main_texture, NULL, NULL);
   SDL_RenderPresent(g_config.renderer);
 } /* void draw_frame() */
 
@@ -137,6 +139,7 @@ void renderer_quit() {
   free(g_screen);
   g_screen = NULL;
 
+  SDL_DestroyTexture(g_config.main_texture);
   SDL_DestroyRenderer(g_config.renderer);
   SDL_DestroyWindow(g_config.window);
   SDL_Quit();
@@ -180,7 +183,6 @@ void draw_model(model_t model, camera_t cam) {
 
     if ((p0.z == 0) && (p1.z == 0) && (p2.z == 0)) {
       /* all behind near plane, go next */
-      printf("behind the camera\n");
       continue;
     }
 
@@ -311,13 +313,6 @@ void draw_axis(vector_t vec, camera_t cam, color_t color) {
   vector_t points[2];
   unsigned char cnt = 0;
 
-  PRINT_VECTOR(minax);
-  PRINT_VECTOR(maxax);
-  PRINT_VECTOR(left_x);
-  PRINT_VECTOR(right_x);
-  PRINT_VECTOR(bottom_y);
-  PRINT_VECTOR(top_y);
-
   if ((isfinite(left_x.y))
       && (left_x.y > 0)
       && (left_x.y < g_config.screen_height)) {
@@ -339,7 +334,6 @@ void draw_axis(vector_t vec, camera_t cam, color_t color) {
     points[cnt++] = top_y;
   }
 
-  printf("CNT was %d\n", cnt);
   if (cnt == 2) {
     draw_line(points[0], points[1], cam.basis.z, cam, color);
   }
