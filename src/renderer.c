@@ -3,10 +3,13 @@
 #include "math_util.h"
 #include "matrix.h"
 #include "transform.h"
+#include "colors.h"
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_video.h>
 #include <assert.h>
+#include <float.h>
+#include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -21,6 +24,7 @@
   }
 
 color_t **g_screen;
+double **g_z_buf;
 
 struct {
   unsigned int screen_width;
@@ -45,25 +49,36 @@ void renderer_init(unsigned int screen_width, unsigned int screen_height) {
   ASSERT(screen_width, "screen_width must be greater than 0");
   ASSERT(screen_height, "screen_height must be greater than 0");
 
-  color_t **allocation =
-      calloc(1,
-             screen_height * sizeof(void *)
-             + screen_height * screen_width * sizeof(color_t));
-
+  void *allocation = malloc(2 * screen_height * sizeof(void *)
+                            + screen_height
+                                  * screen_width
+                                  * (sizeof(color_t) + sizeof(double)));
   ASSERT(allocation, "memory allocation at renderer init failed");
+  color_t **screen_alloc = (color_t **)(allocation);
+  double **z_buf_alloc =
+      (double **)(((size_t)(allocation))
+                  + screen_height * sizeof(void *)
+                  + screen_height * screen_width * sizeof(color_t));
 
   for (unsigned int i = 0; i < screen_height; i++) {
-    allocation[i] = (color_t *)(((size_t)(allocation))
+    screen_alloc[i] = (color_t *)(((size_t)(screen_alloc))
+                                  + screen_height * sizeof(void *)
+                                  + i * sizeof(color_t) * screen_width);
+
+    z_buf_alloc[i] = (double *)(((size_t)(z_buf_alloc))
                                 + screen_height * sizeof(void *)
-                                + i * sizeof(color_t) * screen_width);
+                                + i * sizeof(double) * screen_width);
   }
-  g_screen = allocation;
+  g_screen = screen_alloc;
+  g_z_buf = z_buf_alloc;
 
   sdl_init(screen_width, screen_height);
 
   g_config.screen_width = screen_width;
   g_config.screen_height = screen_height;
   g_config.initialized = 1;
+
+  clear_screen();
 } /* void renderer_init() */
 
 /*
@@ -141,12 +156,17 @@ void clear_screen() {
   memset(g_screen + g_config.screen_height,
          0,
          g_config.screen_height * g_config.screen_width * sizeof(color_t));
+  for (size_t y = 0; y < g_config.screen_height; y++) {
+    for (size_t x = 0; x < g_config.screen_width; x++) {
+      g_z_buf[y][x] = INFINITY;
+    }
+  }
 } /* void clear_screen() */
 
 void draw_model(model_t model, camera_t cam) {
   ASSERT(g_config.initialized,
          "Renderer was not initialized before draw_model() was called");
-  float z_buf[g_config.screen_height][g_config.screen_width] = {};
+  clear_screen();
 
   for (size_t i = 0; i < model.triangle_cnt; i++) {
     triangle_t t = model.triangles[i];
@@ -193,8 +213,8 @@ void draw_model(model_t model, camera_t cam) {
           /* inside the triangle */
           double distance = ABS(dot_product(orthonormal_vector, p0_p));
 
-          if ((!z_buf[y][x]) || (distance <= z_buf[y][x])) {
-            z_buf[y][x] = distance;
+          if ((!g_z_buf[y][x]) || (distance <= g_z_buf[y][x])) {
+            g_z_buf[y][x] = distance;
             g_screen[y][x] = color;
           }
         }
@@ -202,60 +222,125 @@ void draw_model(model_t model, camera_t cam) {
     }
 
     /* draw the wireframe */
-
-    /* x0, y0, x1, y1 */
-    double lines[3][4] = {
-        {p0.x, p0.y, p1.x, p1.y},
-        {p1.x, p1.y, p2.x, p2.y},
-        {p2.x, p2.y, p0.x, p0.y},
-    };
-    for (unsigned char i = 0; i < 3; i++) {
-      int x0 = ROUND(lines[i][0]);
-      int y0 = ROUND(lines[i][1]);
-      int x1 = ROUND(lines[i][2]);
-      int y1 = ROUND(lines[i][3]);
-
-      int dx = ABS(x1 - x0);
-      int dy = -ABS(y1 - y0);
-      int sx = SIGN(x1 - x0);
-      int sy = SIGN(y1 - y0);
-      int e = dx + dy;
-
-      int x = x0;
-      int y = y0;
-
-      while (1) {
-        if ((x > 0)
-            && (x < g_config.screen_width)
-            && (y > 0)
-            && (y < g_config.screen_height)) {
-          vector_t p = {.x = x, .y = y, .z = cam.focal_length};
-          vector_t vec = subtract_vector(p0, p);
-          double distance = ABS(dot_product(orthonormal_vector, vec));
-          if ((!z_buf[y][x]) || (distance <= z_buf[y][x])) {
-            z_buf[y][x] = distance;
-            g_screen[y][x] = (color_t){0, 0, 0};
-          }
-        }
-
-        if ((2 * e) >= dy) {
-          if (x == x1) {
-            break;
-          }
-
-          e += dy;
-          x += sx;
-        }
-
-        if ((2 * e) <= dx) {
-          if (y == y1) {
-            break;
-          }
-
-          e += dx;
-          y += sy;
-        }
-      }
-    }
+    draw_line(p0, p1, orthonormal_vector, cam, BLACK);
+    draw_line(p1, p2, orthonormal_vector, cam, BLACK);
+    draw_line(p2, p0, orthonormal_vector, cam, BLACK);
   }
 } /* void draw_model() */
+
+void draw_line(vector_t p0, vector_t p1, vector_t orthonorm, camera_t cam,
+               color_t color) {
+  int x0 = ROUND(p0.x);
+  int y0 = ROUND(p0.y);
+  int x1 = ROUND(p1.x);
+  int y1 = ROUND(p1.y);
+
+  int dx = ABS(x1 - x0);
+  int dy = -ABS(y1 - y0);
+  int sx = SIGN(x1 - x0);
+  int sy = SIGN(y1 - y0);
+  int e = dx + dy;
+
+  int x = x0;
+  int y = y0;
+
+  while (1) {
+    if ((x > 0)
+        && (x < g_config.screen_width)
+        && (y > 0)
+        && (y < g_config.screen_height)) {
+      vector_t p = {.x = x, .y = y, .z = cam.focal_length};
+      vector_t vec = subtract_vector(p0, p);
+      double distance = ABS(dot_product(orthonorm, vec));
+      if ((!g_z_buf[y][x]) || (distance <= g_z_buf[y][x])) {
+        g_z_buf[y][x] = distance;
+        g_screen[y][x] = color;
+      }
+    }
+
+    if ((2 * e) >= dy) {
+      if (x == x1) {
+        break;
+      }
+
+      e += dy;
+      x += sx;
+    }
+
+    if ((2 * e) <= dx) {
+      if (y == y1) {
+        break;
+      }
+
+      e += dx;
+      y += sy;
+    }
+  }
+} /* void draw_line() */
+
+void draw_axis(vector_t vec, camera_t cam, color_t color) {
+  vector_t norm_vec = normalize(vec);
+  double axis_lim = (double)(1l << 32);
+  vector_t min_v = multiply_vector_by_scalar(norm_vec, -axis_lim);
+  vector_t max_v = multiply_vector_by_scalar(norm_vec, axis_lim);
+
+  vector_t minax = project_vector(min_v, cam);
+  vector_t maxax = project_vector(max_v, cam);
+  double m = (maxax.y - minax.y) / (maxax.x - minax.x);
+
+  /*
+   * find the points where the axis intersect the screen using the following
+   * y = p.y + m(x - p.x)
+   * x = (y - p.y)/m + p.x
+   */
+  vector_t left_x = {0, minax.y + m * (0 - minax.x), cam.focal_length};
+  vector_t right_x = {g_config.screen_width,
+                      minax.y + m * (g_config.screen_width - minax.x),
+                      cam.focal_length};
+  vector_t bottom_y = {((0 - minax.y) / m) + minax.x, 0, cam.focal_length};
+  vector_t top_y = {((g_config.screen_height - minax.y) / m) + minax.x,
+                    g_config.screen_height,
+                    cam.focal_length};
+
+  /*
+   * the line of the axis passing through the camera must either
+   *  pass through 2 points, in which case we draw a line between them
+   *  or doesn't pass through, in which case we do nothing
+   */
+
+  vector_t points[2];
+  unsigned char cnt = 0;
+
+  PRINT_VECTOR(minax);
+  PRINT_VECTOR(maxax);
+  PRINT_VECTOR(left_x);
+  PRINT_VECTOR(right_x);
+  PRINT_VECTOR(bottom_y);
+  PRINT_VECTOR(top_y);
+
+  if ((isfinite(left_x.y))
+      && (left_x.y > 0)
+      && (left_x.y < g_config.screen_height)) {
+    points[cnt++] = left_x;
+  }
+  if ((isfinite(right_x.y))
+      && (right_x.y > 0)
+      && (right_x.y < g_config.screen_height)) {
+    points[cnt++] = right_x;
+  }
+  if ((isfinite(bottom_y.x))
+      && (bottom_y.x > 0)
+      && (bottom_y.x < g_config.screen_width)) {
+    points[cnt++] = bottom_y;
+  }
+  if ((isfinite(top_y.x))
+      && (top_y.x > 0)
+      && (top_y.x < g_config.screen_width)) {
+    points[cnt++] = top_y;
+  }
+
+  printf("CNT was %d\n", cnt);
+  if (cnt == 2) {
+    draw_line(points[0], points[1], cam.basis.z, cam, color);
+  }
+} /* void draw_axis() */

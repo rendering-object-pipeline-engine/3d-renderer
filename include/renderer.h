@@ -10,6 +10,10 @@ void renderer_init(unsigned int screen_width, unsigned int screen_height);
 void renderer_quit();
 
 void draw_frame();
+void clear_screen();
 void draw_model(model_t, camera_t);
+
+void draw_line(vector_t, vector_t, vector_t, camera_t, color_t);
+void draw_axis(vector_t, camera_t, color_t);
 
 #endif /* ifndef RENDERER_H */
