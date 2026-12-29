@@ -38,6 +38,7 @@ basis_t rotate_basis(basis_t basis, axis_t axis, double rads, char relative) {
   matrix_t *r_m = get_rotation_matrix(axis, rads);
   matrix_t *res_m =
       relative ? multiply_matrix(as_mat, r_m) : multiply_matrix(r_m, as_mat);
+  free_matrix(&as_mat);
   free_matrix(&r_m);
 
   basis_t res = (basis_t){

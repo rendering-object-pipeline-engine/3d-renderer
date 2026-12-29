@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <threads.h>
 
 #include "geometry.h"
@@ -26,11 +27,12 @@ int main(int argc, char *argv[]) {
   draw_axis(DEFAULT_BASIS.y, cam, Y_AXIS_COLOR);
   draw_axis(DEFAULT_BASIS.z, cam, Z_AXIS_COLOR);
   draw_border(WHITE);
-  while (frame_counter < 500) {
+  while (frame_counter < 1) {
     draw_frame();
     printf("Drew frame %d\n", frame_counter);
     frame_counter++;
   }
 
+  free(suzanne.triangles);
   renderer_quit();
 } /* int main() */
