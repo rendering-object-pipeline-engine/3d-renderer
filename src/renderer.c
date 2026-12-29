@@ -344,3 +344,18 @@ void draw_axis(vector_t vec, camera_t cam, color_t color) {
     draw_line(points[0], points[1], cam.basis.z, cam, color);
   }
 } /* void draw_axis() */
+
+void draw_border(color_t color) {
+  for (size_t y = 0; y < g_config.screen_height; y++) {
+    g_screen[y][0] = color;
+    g_screen[y][g_config.screen_width - 1] = color;
+  }
+
+  color_t *top = g_screen[0];
+  color_t *bot = g_screen[g_config.screen_height - 1];
+
+  for (size_t x = 0; x < g_config.screen_width; x++) {
+    top[x] = color;
+    bot[x] = color;
+  }
+} /* void draw_border() */
