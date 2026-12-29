@@ -8,6 +8,82 @@
 #include "matrix.h"
 
 /*
+ * This funcion will rotate an orthonormal basis for a system
+ * all angles are in radians
+ *
+ * This is mostly used for rotating the camera
+ *
+ * if relative is true, then the rotation will be relative to the basis
+ * otherwise it will be relative to the global default basis
+ *
+ * This is a backend helper function, use 
+ *  rotate_basis_global()
+ *  or rotate_basis_relative()
+ */
+
+basis_t rotate_basis(basis_t basis, axis_t axis, double rads, char relative) {
+  assert(IS_VALID_AXIS(axis));
+
+  matrix_t *as_mat = get_identity_matrix();
+  as_mat->data[X][X] = basis.x.x;
+  as_mat->data[X][Y] = basis.x.y;
+  as_mat->data[X][Z] = basis.x.z;
+  as_mat->data[Y][X] = basis.y.x;
+  as_mat->data[Y][Y] = basis.y.y;
+  as_mat->data[Y][Z] = basis.y.z;
+  as_mat->data[Z][X] = basis.z.x;
+  as_mat->data[Z][Y] = basis.z.y;
+  as_mat->data[Z][Z] = basis.z.z;
+
+  matrix_t *r_m = get_rotation_matrix(axis, rads);
+  matrix_t *res_m =
+      relative ? multiply_matrix(as_mat, r_m) : multiply_matrix(r_m, as_mat);
+  free_matrix(&r_m);
+
+  basis_t res = (basis_t){
+      .x =
+          (vector_t){
+              .x = res_m->data[X][X],
+              .y = res_m->data[Y][X],
+              .z = res_m->data[Z][X],
+          },
+      .y =
+          (vector_t){
+              .x = res_m->data[X][Y],
+              .y = res_m->data[Y][Y],
+              .z = res_m->data[Z][Y],
+          },
+      .z =
+          (vector_t){
+              .x = res_m->data[X][Z],
+              .y = res_m->data[Y][Z],
+              .z = res_m->data[Z][Z],
+          },
+  };
+  free_matrix(&res_m);
+  return res;
+} /* basis_t rotate_basis() */
+
+/*
+ * This function will rotate a basis around a given axis relative
+ * to its current orientation
+ *
+ * this can be used to rotate the camera
+ */
+
+basis_t rotate_basis_relative(basis_t basis, axis_t axis, double rads) {
+  return rotate_basis(basis, axis, rads, 1);
+} /* basis_t rotate_basis_relative() */
+
+/*
+ * This function will rotate a basis around the global coordinate basis
+ */
+
+basis_t rotate_basis_global(basis_t basis, axis_t axis, double rads) {
+  return rotate_basis(basis, axis, rads, 0);
+} /* basis_t rotate_basis_global() */
+
+/*
  * This function will get the rotation matrix for the given axis and angle
  * angle should be in radians
  * axis should be X, Y, or Z
@@ -158,59 +234,6 @@ matrix_t *get_scale_matrix(double s_x, double s_y, double s_z) {
 
   return res;
 } /* matrix_t *get_scale_matrix() */
-
-/*
- * This funcion will rotate an orthonormal basis for a system
- * all angles are in radians
- *
- * This is mostly used for rotating the camera
- *
- * if relative is true, then the rotation will be relative to the basis
- * otherwise it will be relative to the global default basis
- */
-
-basis_t rotate_basis(basis_t basis, axis_t axis, double rads, char relative) {
-  assert(IS_VALID_AXIS(axis));
-
-  matrix_t *as_mat = get_identity_matrix();
-  as_mat->data[X][X] = basis.x.x;
-  as_mat->data[X][Y] = basis.x.y;
-  as_mat->data[X][Z] = basis.x.z;
-  as_mat->data[Y][X] = basis.y.x;
-  as_mat->data[Y][Y] = basis.y.y;
-  as_mat->data[Y][Z] = basis.y.z;
-  as_mat->data[Z][X] = basis.z.x;
-  as_mat->data[Z][Y] = basis.z.y;
-  as_mat->data[Z][Z] = basis.z.z;
-
-  matrix_t *r_m = get_rotation_matrix(axis, rads);
-  matrix_t *res_m =
-      relative ? multiply_matrix(as_mat, r_m) : multiply_matrix(r_m, as_mat);
-  free_matrix(&r_m);
-
-  basis_t res = (basis_t){
-      .x =
-          (vector_t){
-              .x = res_m->data[X][X],
-              .y = res_m->data[Y][X],
-              .z = res_m->data[Z][X],
-          },
-      .y =
-          (vector_t){
-              .x = res_m->data[X][Y],
-              .y = res_m->data[Y][Y],
-              .z = res_m->data[Z][Y],
-          },
-      .z =
-          (vector_t){
-              .x = res_m->data[X][Z],
-              .y = res_m->data[Y][Z],
-              .z = res_m->data[Z][Z],
-          },
-  };
-  free_matrix(&res_m);
-  return res;
-} /* basis_t rotate_basis() */
 
 /*
  * This function will calculate the position of the projection of a vector
