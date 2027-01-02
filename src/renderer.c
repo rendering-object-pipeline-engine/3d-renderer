@@ -166,16 +166,26 @@ void clear_screen() {
   }
 } /* void clear_screen() */
 
+/*
+ * This function will draw a model onto the camera
+ * This is the primary interface function you should call to draw a model
+ */
+
 void draw_model(model_t model, const camera_t *cam) {
   ASSERT(g_config.initialized,
          "Renderer was not initialized before draw_model() was called");
   clear_screen();
 
   for (size_t i = 0; i < model.triangle_cnt; i++) {
-    triangle_t t = model.triangles[i];
-    draw_triangle(&t, cam);
+    draw_triangle(&model.triangles[i], cam);
   }
 } /* void draw_model() */
+
+/*
+ * This function will draw a triangle onto a given camera
+ * The triangles coordinates should be global
+ * This is the main way to draw models on a camera
+ */
 
 void draw_triangle(const triangle_t *t, const camera_t *cam) {
   color_t color = t->color;
@@ -226,12 +236,23 @@ void draw_triangle(const triangle_t *t, const camera_t *cam) {
   }
 
   /* draw the wireframe */
-  draw_line(p0, p1, orthonormal_vector, cam, BLACK);
-  draw_line(p1, p2, orthonormal_vector, cam, BLACK);
-  draw_line(p2, p0, orthonormal_vector, cam, BLACK);
+  draw_line(p0, p1, orthonormal_vector, t->vectors[0], cam, BLACK);
+  draw_line(p1, p2, orthonormal_vector, t->vectors[0], cam, BLACK);
+  draw_line(p2, p0, orthonormal_vector, t->vectors[0], cam, BLACK);
 } /* void draw_triangle() */
 
-void draw_line(vector_t p0, vector_t p1, vector_t orthonorm,
+/*
+ * This will draw a line along the near plane
+ * p0 and p1 are on the near plane
+ *
+ * q is a point on the original triangle, and orthonorm is the orthonormal
+ * vector of that triangel. These are used for calculating distance
+ *
+ * This uses the algorith from hw3 in class
+ * returns void
+ */
+
+void draw_line(vector_t p0, vector_t p1, vector_t orthonorm, vector_t q,
                const camera_t *cam, color_t color) {
   int x0 = ROUND(p0.x);
   int y0 = ROUND(p0.y);
@@ -280,6 +301,16 @@ void draw_line(vector_t p0, vector_t p1, vector_t orthonorm,
     }
   }
 } /* void draw_line() */
+
+/*
+ * This will draw a axis in a given color
+ * This is mostly used for just drawing XYZ axis
+ *
+ * an axis vector should just be something like <1, 0, 0> (for x axis)
+ * magnitude of the vec doesn't matter
+ *
+ * returns void
+ */
 
 void draw_axis(vector_t vec, const camera_t *cam, color_t color) {
   vector_t norm_vec = normalize(vec);
@@ -336,9 +367,20 @@ void draw_axis(vector_t vec, const camera_t *cam, color_t color) {
   }
 
   if (cnt == 2) {
-    draw_line(points[0], points[1], cam->basis.z, cam, color);
+    draw_line(points[0],
+              points[1],
+              cam->basis.z,
+              (vector_t){0, 0, 0},
+              cam,
+              color);
   }
 } /* void draw_axis() */
+
+/*
+ * This will draw a border around the screen to show what is rendered
+ * This helps with telling apart what is being drawn outside of our screen
+ * and is therefore a result of SDL freaking out
+ */
 
 void draw_border(color_t color) {
   for (size_t y = 0; y < g_config.screen_height; y++) {
